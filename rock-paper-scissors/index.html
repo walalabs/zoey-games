@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Rock Paper Scissors with Zoey</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px; min-height: 100vh;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#ffe0f0, #e0f0ff);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  h1 { margin: 4px 0 10px; font-size: 1.9rem; color: #c23b7c; }
+  #score { display: flex; gap: 14px; font-size: 1.3rem; margin-bottom: 8px; }
+  .card { background: #fff; border-radius: 18px; padding: 8px 18px; box-shadow: 0 3px 0 #f2b5d4; }
+  .card b { font-size: 1.8rem; display: block; }
+  #arena { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 14px 0 6px; }
+  .side { display: flex; flex-direction: column; align-items: center; font-size: 1.1rem; }
+  .hand { font-size: clamp(4rem, 20vw, 6rem); line-height: 1.1; min-width: 1.2em; }
+  .shake { animation: shake .25s 3; }
+  @keyframes shake { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+  #vs { font-size: 1.6rem; color: #999; }
+  #msg { font-size: 1.5rem; min-height: 2em; margin: 6px 0 12px; color: #333; }
+  #picks { display: flex; gap: 12px; justify-content: center; }
+  .pick {
+    font-family: inherit; border: none; border-radius: 24px; background: #ff5fa8; color: #fff;
+    box-shadow: 0 6px 0 #c23b7c; cursor: pointer; width: 100px; padding: 10px 0; font-size: 1.1rem;
+  }
+  .pick span { display: block; font-size: 3rem; }
+  .pick:active { transform: translateY(5px); box-shadow: 0 1px 0 #c23b7c; }
+  .pick:disabled { background: #ddd; box-shadow: 0 6px 0 #aaa; }
+  #win {
+    position: fixed; inset: 0; background: rgba(255,255,255,.93); display: none;
+    flex-direction: column; align-items: center; justify-content: center; padding: 14px;
+  }
+  #win .big { font-size: 6rem; }
+  #win h2 { font-size: 2rem; color: #c23b7c; margin: 10px; }
+  #again {
+    font-family: inherit; font-size: 1.5rem; padding: 12px 28px; border: none; border-radius: 30px;
+    background: #2fa52f; color: #fff; box-shadow: 0 5px 0 #1d6e1d; cursor: pointer; margin-top: 12px;
+  }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<h1>✊ Rock Paper Scissors ✌️</h1>
+<div id="score">
+  <div class="card">You<b id="you">0</b></div>
+  <div class="card">Zoey<b id="zoey">0</b></div>
+</div>
+<div style="font-size:1rem;color:#666">First to 5 wins!</div>
+<div id="arena">
+  <div class="side"><div class="hand" id="yourHand">❔</div>You</div>
+  <div id="vs">vs</div>
+  <div class="side"><div class="hand" id="zoeyHand">❔</div>Zoey</div>
+</div>
+<div id="msg">Pick one!</div>
+<div id="picks">
+  <button class="pick" data-p="rock"><span>✊</span>Rock</button>
+  <button class="pick" data-p="paper"><span>✋</span>Paper</button>
+  <button class="pick" data-p="scissors"><span>✌️</span>Scissors</button>
+</div>
+<div id="win">
+  <div class="big" id="winIcon">🏆</div>
+  <h2 id="winTitle"></h2>
+  <div style="font-size:1.3rem" id="winText"></div>
+  <button id="again">Play again</button>
+</div>
+<script>
+  const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  const WHY = { rock: 'Rock smashes scissors!', paper: 'Paper covers rock!', scissors: 'Scissors cut paper!' };
+  const GOAL = 5;
+  const $ = id => document.getElementById(id);
+  let you = 0, zoey = 0;
+
+  let ac;
+  function beep(f, len = .12, type = 'sine') {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(.2, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + len);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + len);
+    } catch (e) {}
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const buttons = [...document.querySelectorAll('.pick')];
+
+  async function play(mine) {
+    buttons.forEach(b => b.disabled = true);
+    const yh = $('yourHand'), zh = $('zoeyHand');
+    yh.textContent = '✊'; zh.textContent = '✊';
+    $('msg').textContent = 'Rock… paper… scissors…';
+    yh.classList.add('shake'); zh.classList.add('shake');
+    for (let i = 0; i < 3; i++) { beep(500 + i * 100, .08); await sleep(250); }
+    yh.classList.remove('shake'); zh.classList.remove('shake');
+    const keys = Object.keys(HANDS);
+    const hers = keys[Math.floor(Math.random() * 3)];
+    yh.textContent = HANDS[mine]; zh.textContent = HANDS[hers];
+    beep(900, .1);
+    if (mine === hers) {
+      $('msg').textContent = 'Same! It\'s a tie! 🤝';
+    } else if (BEATS[mine] === hers) {
+      you++; $('msg').textContent = WHY[mine] + ' You win! ⭐';
+      beep(784, .15); setTimeout(() => beep(1047, .2), 150);
+    } else {
+      zoey++; $('msg').textContent = WHY[hers] + ' Zoey wins this one!';
+      beep(300, .2, 'triangle');
+    }
+    $('you').textContent = you; $('zoey').textContent = zoey;
+    if (you >= GOAL || zoey >= GOAL) { await sleep(900); finish(); return; }
+    buttons.forEach(b => b.disabled = false);
+  }
+
+  function finish() {
+    const won = you >= GOAL;
+    $('winIcon').textContent = won ? '🏆' : '😄';
+    $('winTitle').textContent = won ? 'You won! You are the champion!' : 'Zoey won this time!';
+    $('winText').textContent = won ? 'Amazing playing! 💕' : 'Great game! Want a rematch? 💪';
+    $('win').style.display = 'flex';
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
+    if (won) {
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.textContent = ['✊', '✋', '✌️', '⭐', '💕'][i % 5];
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.animationDuration = 2 + Math.random() * 2 + 's';
+        c.style.animationDelay = Math.random() * 1.5 + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 5000);
+      }
+    }
+  }
+
+  buttons.forEach(b => b.onclick = () => play(b.dataset.p));
+  $('again').onclick = () => {
+    you = 0; zoey = 0; $('you').textContent = 0; $('zoey').textContent = 0;
+    $('yourHand').textContent = '❔'; $('zoeyHand').textContent = '❔';
+    $('msg').textContent = 'Pick one!';
+    $('win').style.display = 'none';
+    buttons.forEach(b => b.disabled = false);
+  };
+</script>
+</body>
+</html>
