@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ellie's Grass Walk</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#bfe9ff, #e8ffd9);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  h1 { margin: 4px 0 8px; font-size: 2rem; color: #2f6b2f; text-align: center; }
+  #belly {
+    font-size: 1.3rem; background: #fff; border-radius: 20px; padding: 8px 16px;
+    margin-bottom: 10px; box-shadow: 0 3px 0 #9ccf8f; text-align: center;
+  }
+  #bellyBar { width: 220px; height: 18px; background: #e5e5e5; border-radius: 9px; overflow: hidden; margin: 6px auto 0; }
+  #bellyFill { height: 100%; width: 0%; background: linear-gradient(90deg, #6fd36f, #2fa52f); transition: width .4s; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 6px;
+    width: min(92vw, 460px);
+    aspect-ratio: 1;
+  }
+  .sq {
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(1.4rem, 6vw, 2.2rem); position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.15);
+  }
+  .sq.grass { background: #9be38f; }
+  .sq.big { background: #5cc95c; }
+  .sq.flower { background: #ffc8e4; }
+  .sq.splash { background: #9fd8ff; }
+  .sq.start { background: #ffe680; font-size: clamp(.8rem, 3vw, 1.1rem); font-weight: bold; }
+  .sq.eaten { opacity: .55; }
+  .sq .ellie {
+    position: absolute; font-size: clamp(1.8rem, 8vw, 2.8rem); filter: drop-shadow(0 2px 2px rgba(0,0,0,.3));
+    animation: hop .3s;
+  }
+  @keyframes hop { 0% { transform: translateY(0); } 50% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
+  #middle {
+    grid-column: 2 / 5; grid-row: 2 / 5; background: #fff8; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px;
+  }
+  #dice { font-size: clamp(3rem, 14vw, 5rem); line-height: 1; }
+  #dice.spin { animation: spin .5s; }
+  @keyframes spin { from { transform: rotate(0); } to { transform: rotate(720deg); } }
+  #roll {
+    font-family: inherit; font-size: 1.5rem; padding: 12px 28px; border: none; border-radius: 30px;
+    background: #ff5fa8; color: #fff; box-shadow: 0 5px 0 #c23b7c; cursor: pointer;
+  }
+  #roll:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
+  #roll:disabled { background: #ccc; box-shadow: 0 5px 0 #999; }
+  #msg { font-size: 1.15rem; text-align: center; min-height: 2.6em; color: #333; padding: 0 4px; }
+  #win {
+    position: fixed; inset: 0; background: rgba(255,255,255,.92); display: none;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10;
+  }
+  #win .big { font-size: 6rem; animation: hop 1s infinite; }
+  #win h2 { font-size: 2.2rem; color: #2f6b2f; margin: 10px; }
+  #again {
+    font-family: inherit; font-size: 1.5rem; padding: 12px 28px; border: none; border-radius: 30px;
+    background: #2fa52f; color: #fff; box-shadow: 0 5px 0 #1d6e1d; cursor: pointer; margin-top: 10px;
+  }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; z-index: 11; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<h1>🐘 Ellie's Grass Walk 🌱</h1>
+<div id="belly">Ellie's tummy: <b id="count">0</b> / 10 🌱
+  <div id="bellyBar"><div id="bellyFill"></div></div>
+</div>
+<div id="board">
+  <div id="middle">
+    <div id="dice">🎲</div>
+    <button id="roll">Roll!</button>
+    <div id="msg">Help Ellie eat 10 grass! Tap Roll!</div>
+  </div>
+</div>
+<div id="win">
+  <div class="big">🐘</div>
+  <h2>Yay! Ellie is full and happy!</h2>
+  <div style="font-size:1.3rem">Thank you for feeding her! 💕</div>
+  <button id="again">Play again</button>
+</div>
+
+<script>
+  // 16 squares around the edge of a 5x5 grid, clockwise from top-left.
+  const path = [];
+  for (let c = 1; c <= 5; c++) path.push([1, c]);
+  for (let r = 2; r <= 5; r++) path.push([r, 5]);
+  for (let c = 4; c >= 1; c--) path.push([5, c]);
+  for (let r = 4; r >= 2; r--) path.push([r, 1]);
+
+  const kinds = ['start','grass','flower','grass','big','grass','splash','grass',
+                 'big','grass','flower','grass','big','grass','splash','grass'];
+  const icons = { start: 'Start', grass: '🌱', big: '🌿', flower: '🌸', splash: '💧' };
+  const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+  const GOAL = 10;
+
+  const board = document.getElementById('board');
+  const rollBtn = document.getElementById('roll');
+  const dice = document.getElementById('dice');
+  const msg = document.getElementById('msg');
+  const countEl = document.getElementById('count');
+  const fill = document.getElementById('bellyFill');
+  const win = document.getElementById('win');
+
+  let squares = [], pos = 0, grass = 0, eaten = new Set();
+
+  path.forEach(([r, c], i) => {
+    const d = document.createElement('div');
+    d.style.gridRow = r; d.style.gridColumn = c;
+    squares.push(d);
+    board.appendChild(d);
+  });
+
+  function drawBoard() {
+    squares.forEach((d, i) => {
+      d.className = 'sq ' + kinds[i] + (eaten.has(i) ? ' eaten' : '');
+      d.textContent = eaten.has(i) ? '·' : icons[kinds[i]];
+    });
+    const e = document.createElement('span');
+    e.className = 'ellie'; e.textContent = '🐘';
+    squares[pos].appendChild(e);
+    countEl.textContent = Math.min(grass, GOAL);
+    fill.style.width = Math.min(grass / GOAL, 1) * 100 + '%';
+  }
+
+  // Little sounds
+  let ac;
+  function beep(freq, len = 0.12, type = 'sine') {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.2, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + len);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + len);
+    } catch (e) {}
+  }
+  const munch = () => { beep(220, .08, 'square'); setTimeout(() => beep(180, .08, 'square'), 120); };
+  const yay = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  async function roll() {
+    rollBtn.disabled = true;
+    dice.classList.remove('spin'); void dice.offsetWidth; dice.classList.add('spin');
+    for (let i = 0; i < 6; i++) { dice.textContent = faces[Math.floor(Math.random() * 6)]; beep(600 + i * 40, .04); await sleep(80); }
+    const n = Math.floor(Math.random() * 6) + 1;
+    dice.textContent = faces[n - 1];
+    msg.textContent = 'You rolled ' + n + '!';
+    await sleep(400);
+
+    for (let i = 0; i < n; i++) {
+      pos = (pos + 1) % squares.length;
+      if (pos === 0) eaten.clear(); // the grass grows back each time Ellie passes Start
+      drawBoard(); beep(400, .06, 'triangle');
+      await sleep(320);
+    }
+    land();
+  }
+
+  function land() {
+    const k = kinds[pos];
+    if (eaten.has(pos)) {
+      msg.textContent = 'Ellie already ate here. Roll again!';
+    } else if (k === 'grass') {
+      grass += 1; eaten.add(pos); munch();
+      msg.textContent = 'Munch munch! Ellie ate some grass! 🌱';
+    } else if (k === 'big') {
+      grass += 2; eaten.add(pos); munch(); setTimeout(munch, 300);
+      msg.textContent = 'A BIG bush! Ellie ate 2 grass! 🌿🌿';
+    } else if (k === 'flower') {
+      msg.textContent = 'Ellie smells the pretty flowers. Mmm! 🌸';
+      beep(880, .25);
+    } else if (k === 'splash') {
+      msg.textContent = 'Splash! Ellie sprays water with her trunk! 💦';
+      beep(300, .3, 'sawtooth');
+    } else {
+      msg.textContent = 'Back at Start! The grass grew back! 🌱';
+    }
+    drawBoard();
+    if (grass >= GOAL) {
+      setTimeout(celebrate, 600);
+    } else {
+      rollBtn.disabled = false;
+    }
+  }
+
+  function celebrate() {
+    win.style.display = 'flex'; yay();
+    const bits = ['🌱','🌸','🐘','💕','⭐','🌿'];
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.textContent = bits[i % bits.length];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDuration = 2 + Math.random() * 2 + 's';
+      c.style.animationDelay = Math.random() * 1.5 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+  }
+
+  function reset() {
+    pos = 0; grass = 0; eaten.clear();
+    win.style.display = 'none';
+    dice.textContent = '🎲';
+    msg.textContent = 'Help Ellie eat 10 grass! Tap Roll!';
+    rollBtn.disabled = false;
+    drawBoard();
+  }
+
+  rollBtn.addEventListener('click', roll);
+  document.getElementById('again').addEventListener('click', reset);
+  drawBoard();
+</script>
+</body>
+</html>
