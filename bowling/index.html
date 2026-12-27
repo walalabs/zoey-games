@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bowling with Zoey</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 10px; min-height: 100vh;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#2a1840, #4b2a6b);
+    display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff;
+    user-select: none; -webkit-user-select: none;
+  }
+  h1 { margin: 2px 0 8px; font-size: 1.8rem; color: #ffd84d; text-shadow: 0 3px 0 #a0307a; }
+  #players { display: flex; gap: 10px; justify-content: center; width: min(96vw, 460px); }
+  .player {
+    flex: 1; background: #fff; color: #333; border-radius: 18px; padding: 6px 8px;
+    border: 4px solid transparent; transition: border-color .3s, transform .3s; position: relative;
+  }
+  .player.turn { border-color: #ff5fa8; transform: scale(1.04); }
+  .player .face { height: 74px; display: flex; align-items: center; justify-content: center; font-size: 3.4rem; }
+  .player .face svg { height: 74px; width: 74px; }
+  .player .name { font-weight: bold; font-size: 1.1rem; }
+  .player .total { font-size: 1.6rem; color: #c23b7c; font-weight: bold; }
+  .frames { display: flex; gap: 2px; justify-content: center; margin-top: 3px; }
+  .frames span { width: 22%; max-width: 30px; font-size: .75rem; background: #f3e6f7; border-radius: 6px; padding: 2px 0; min-height: 1.4em; }
+  .bubble {
+    position: absolute; top: -12px; right: -6px; background: #ffd84d; color: #333; font-size: .85rem;
+    border-radius: 12px; padding: 3px 8px; display: none; white-space: nowrap;
+  }
+  #wrap { position: relative; margin-top: 8px; }
+  canvas { display: block; width: min(76vw, 280px); height: auto; border-radius: 14px; box-shadow: 0 6px 0 #1b0f2a; touch-action: manipulation; }
+  #big {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 2.6rem; font-weight: bold; color: #ffd84d; text-shadow: 0 4px 0 #a0307a, 0 0 12px #000;
+    pointer-events: none; opacity: 0; transition: opacity .2s;
+  }
+  #msg { font-size: 1.2rem; min-height: 1.6em; margin: 8px 0 6px; }
+  #bowl {
+    font-family: inherit; font-size: 1.6rem; padding: 12px 36px; border: none; border-radius: 30px;
+    background: #ff5fa8; color: #fff; box-shadow: 0 5px 0 #c23b7c; cursor: pointer;
+  }
+  #bowl:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
+  #bowl:disabled { background: #888; box-shadow: 0 5px 0 #555; }
+  #end {
+    position: fixed; inset: 0; background: rgba(42,24,64,.95); display: none;
+    flex-direction: column; align-items: center; justify-content: center; padding: 14px; z-index: 5;
+  }
+  #end h2 { font-size: 2rem; color: #ffd84d; margin: 10px; }
+  #end .faces { display: flex; gap: 20px; font-size: 4rem; align-items: center; }
+  #end .faces svg { width: 110px; height: 110px; }
+  #again {
+    font-family: inherit; font-size: 1.5rem; padding: 12px 28px; border: none; border-radius: 30px;
+    background: #2fa52f; color: #fff; box-shadow: 0 5px 0 #1d6e1d; cursor: pointer; margin-top: 14px;
+  }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<h1>🎳 Bowling with Zoey 🎳</h1>
+<div id="players">
+  <div class="player" id="p0">
+    <div class="face">🐘</div>
+    <div class="name">You</div>
+    <div class="total" id="t0">0</div>
+    <div class="frames" id="f0"></div>
+  </div>
+  <div class="player" id="p1">
+    <div class="bubble" id="bubble">My turn! 🎳</div>
+    <div class="face" id="zoeyFace"></div>
+    <div class="name">Zoey</div>
+    <div class="total" id="t1">0</div>
+    <div class="frames" id="f1"></div>
+  </div>
+</div>
+<div id="wrap">
+  <canvas id="lane" width="300" height="460"></canvas>
+  <div id="big"></div>
+</div>
+<div id="msg"></div>
+<button id="bowl">Bowl! 🎳</button>
+
+<div id="end">
+  <div class="faces"><span>🐘</span><span id="endZoey"></span></div>
+  <h2 id="endTitle"></h2>
+  <div style="font-size:1.3rem" id="endText"></div>
+  <button id="again">Play again</button>
+</div>
+
+<script>
+  // Zoey's picture: a cartoon girl with dark hair, a pink bow and a big smile.
+  const ZOEY_SVG = `
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="48" fill="#ffe0f0"/>
+    <path d="M18 58 Q14 20 50 16 Q86 20 82 58 L82 80 Q74 70 72 52 L28 52 Q26 70 18 80 Z" fill="#2b1b2e"/>
+    <circle cx="50" cy="54" r="27" fill="#f6c9a3"/>
+    <path d="M23 50 Q30 26 50 26 Q70 26 77 50 Q66 36 50 38 Q34 36 23 50 Z" fill="#2b1b2e"/>
+    <g transform="translate(70 26) rotate(20)">
+      <path d="M0 0 L-12 -8 L-12 8 Z" fill="#ff5fa8"/>
+      <path d="M0 0 L12 -8 L12 8 Z" fill="#ff5fa8"/>
+      <circle r="4" fill="#ff8fc2"/>
+    </g>
+    <ellipse cx="40" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/>
+    <ellipse cx="60" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/>
+    <circle cx="41.5" cy="52" r="1.6" fill="#fff"/>
+    <circle cx="61.5" cy="52" r="1.6" fill="#fff"/>
+    <circle cx="33" cy="63" r="4" fill="#ff9fbf" opacity=".7"/>
+    <circle cx="67" cy="63" r="4" fill="#ff9fbf" opacity=".7"/>
+    <path d="M40 64 Q50 75 60 64 Q50 69 40 64 Z" fill="#c23b5c"/>
+  </svg>`;
+  document.getElementById('zoeyFace').innerHTML = ZOEY_SVG;
+  document.getElementById('endZoey').innerHTML = ZOEY_SVG;
+
+  const $ = id => document.getElementById(id);
+  const cv = $('lane'), ctx = cv.getContext('2d');
+  const W = 300, H = 460, GUT = 22, PIN_R = 9, BALL_R = 13;
+  const FRAMES = 5;
+  const NAMES = ['You', 'Zoey'];
+  const BALL_COLORS = ['#ff5fa8', '#8a5cff'];
+
+  // 10 pins in a triangle, head pin nearest the bowler.
+  const PIN_SPOTS = [];
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i <= row; i++)
+      PIN_SPOTS.push({ x: W / 2 + (i - row / 2) * 30, y: 130 - row * 26 });
+
+  let pins, ball, aim = 0, aimT = 0, rolling = false;
+  let player = 0, frame = 0, rollNo = 0, firstRollPins = 0;
+  let scores = [[], []];
+
+  function freshPins() {
+    pins = PIN_SPOTS.map(s => ({ x: s.x, y: s.y, ox: s.x, oy: s.y, vx: 0, vy: 0, down: false, gone: false }));
+  }
+  function resetBall() {
+    ball = { x: W / 2, y: H - 50, vx: 0, vy: 0, gutter: false };
+  }
+
+  // Sounds
+  let ac;
+  function beep(f, len = .12, type = 'sine', vol = .2) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + len);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + len);
+    } catch (e) {}
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function draw() {
+    // lane
+    ctx.fillStyle = '#3a2a3f'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e9c48a'; ctx.fillRect(GUT, 0, W - GUT * 2, H);
+    ctx.strokeStyle = 'rgba(150,100,50,.25)';
+    for (let x = GUT + 16; x < W - GUT; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    // arrows on the lane
+    ctx.fillStyle = 'rgba(160,48,122,.5)';
+    for (let i = -2; i <= 2; i++) {
+      const x = W / 2 + i * 30, y = 280 + Math.abs(i) * 14;
+      ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x - 6, y + 6); ctx.lineTo(x + 6, y + 6); ctx.fill();
+    }
+    // pins
+    pins.forEach(p => {
+      if (p.gone) return;
+      ctx.globalAlpha = p.down ? .45 : 1;
+      ctx.fillStyle = 'rgba(0,0,0,.2)';
+      ctx.beginPath(); ctx.arc(p.x + 2, p.y + 3, PIN_R, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, PIN_R, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#e0245e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, PIN_R - 3.5, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+    // aim arrow
+    if (!rolling) {
+      const len = 90;
+      ctx.strokeStyle = '#ff5fa8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(ball.x, ball.y);
+      ctx.lineTo(ball.x + Math.sin(aim) * len, ball.y - Math.cos(aim) * len); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // ball
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.arc(ball.x + 3, ball.y + 4, BALL_R, 0, 7); ctx.fill();
+    ctx.fillStyle = BALL_COLORS[player];
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    [[-4, -4], [3, -5], [-1, 2]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(ball.x + dx, ball.y + dy, 2, 0, 7); ctx.fill(); });
+  }
+
+  function collide(a, b, ra, rb, ma, mb) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = ra + rb;
+    if (d === 0 || d >= min) return false;
+    const nx = dx / d, ny = dy / d;
+    const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    const overlap = min - d;
+    a.x -= nx * overlap * mb / (ma + mb); a.y -= ny * overlap * mb / (ma + mb);
+    b.x += nx * overlap * ma / (ma + mb); b.y += ny * overlap * ma / (ma + mb);
+    if (rel <= 0) return true;
+    const j = (1.85 * rel) / (1 / ma + 1 / mb);
+    a.vx -= j * nx / ma; a.vy -= j * ny / ma;
+    b.vx += j * nx / mb; b.vy += j * ny / mb;
+    return true;
+  }
+
+  function step() {
+    const live = pins.filter(p => !p.gone);
+    // ball
+    ball.x += ball.vx; ball.y += ball.vy;
+    if (!ball.gutter && (ball.x < GUT + BALL_R - 6 || ball.x > W - GUT - BALL_R + 6)) {
+      ball.gutter = true; ball.vx = 0; ball.x = ball.x < W / 2 ? GUT / 2 : W - GUT / 2;
+      beep(120, .4, 'sawtooth', .1);
+    }
+    if (!ball.gutter) live.forEach(p => { if (collide(ball, p, BALL_R, PIN_R, 6, 1)) { p.hit = true; beep(260 + Math.random() * 200, .06, 'square', .12); } });
+    // pins
+    for (let i = 0; i < live.length; i++)
+      for (let k = i + 1; k < live.length; k++)
+        if (collide(live[i], live[k], PIN_R, PIN_R, 1, 1)) { live[i].hit = live[k].hit = true; }
+    live.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy *= .965;
+      if (p.x < GUT || p.x > W - GUT || p.y < -10 || p.y > H) { p.down = true; p.vx *= .5; p.vy *= .5; }
+      if (p.hit || Math.hypot(p.x - p.ox, p.y - p.oy) > 4) p.down = true;
+    });
+  }
+
+  async function roll() {
+    rolling = true; $('bowl').disabled = true;
+    const speed = 7.5;
+    ball.vx = Math.sin(aim) * speed + (Math.random() - .5) * .5; ball.vy = -Math.cos(aim) * speed;
+    beep(90, .6, 'triangle', .15);
+    for (let t = 0; t < 600; t++) {
+      for (let s = 0; s < 2; s++) step();
+      draw();
+      await new Promise(requestAnimationFrame);
+      const still = pins.every(p => p.gone || Math.hypot(p.vx, p.vy) < .05);
+      if (ball.y < -30 && still) break;
+    }
+    const knocked = pins.filter(p => !p.gone && p.down).length;
+    pins.forEach(p => { if (p.down) p.gone = true; else { p.x = p.ox; p.y = p.oy; p.vx = p.vy = 0; } });
+    rolling = false;
+    return knocked;
+  }
+
+  function big(text) {
+    const b = $('big'); b.textContent = text; b.style.opacity = 1;
+    setTimeout(() => b.style.opacity = 0, 1300);
+  }
+
+  function showScores() {
+    [0, 1].forEach(p => {
+      const f = $('f' + p); f.innerHTML = '';
+      for (let i = 0; i < FRAMES; i++) {
+        const s = document.createElement('span');
+        const fr = scores[p][i];
+        s.textContent = fr ? (fr.strike ? 'X' : fr.spare ? fr.a + '/' : fr.a + (fr.b !== undefined ? ',' + fr.b : '')) : '';
+        f.appendChild(s);
+      }
+      $('t' + p).textContent = scores[p].reduce((t, fr) => t + fr.a + (fr.b || 0), 0);
+      $('p' + p).classList.toggle('turn', p === player);
+    });
+  }
+
+  async function takeRoll() {
+    const n = await roll();
+    const fr = scores[player][frame] || (scores[player][frame] = { a: 0 });
+    if (rollNo === 0) {
+      fr.a = n;
+      if (n === 10) { fr.strike = true; big('STRIKE! ⭐'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 120)); }
+      else if (n === 0) $('msg').textContent = 'Oops! Try again!';
+      else $('msg').textContent = n + (n === 1 ? ' pin!' : ' pins!');
+    } else {
+      fr.b = n;
+      if (fr.a + n === 10) { fr.spare = true; big('SPARE! 🌟'); [659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 120)); }
+      else $('msg').textContent = n + (n === 1 ? ' more pin!' : ' more pins!');
+    }
+    showScores();
+    await sleep(1400);
+    if (rollNo === 0 && n < 10) { rollNo = 1; resetBall(); nextTurn(); return; }
+    // next player or next frame
+    rollNo = 0; freshPins(); resetBall();
+    if (player === 0) player = 1;
+    else { player = 0; frame++; }
+    if (frame >= FRAMES) { finish(); return; }
+    nextTurn();
+  }
+
+  async function nextTurn() {
+    showScores(); draw();
+    if (player === 0) {
+      $('msg').textContent = rollNo === 0 ? 'Your turn! Tap Bowl when the arrow points at the pins!' : 'Roll again! Get the rest!';
+      $('bubble').style.display = 'none';
+      $('bowl').disabled = false;
+    } else {
+      $('bowl').disabled = true;
+      $('bubble').textContent = rollNo === 0 ? 'My turn! 🎳' : 'One more!';
+      $('bubble').style.display = 'block';
+      $('msg').textContent = 'Zoey is aiming…';
+      // Zoey waits for the arrow to swing close to a good spot, then bowls.
+      const want = (Math.random() - .5) * .36;
+      await sleep(900);
+      while (Math.abs(aim - want) > .02) await sleep(16);
+      takeRoll();
+    }
+  }
+
+  function finish() {
+    const t = [0, 1].map(p => scores[p].reduce((s, fr) => s + fr.a + (fr.b || 0), 0));
+    $('endTitle').textContent = t[0] > t[1] ? 'You win! 🏆' : t[0] < t[1] ? 'Zoey wins this time!' : "It's a tie! 🤝";
+    $('endText').textContent = 'You: ' + t[0] + '   Zoey: ' + t[1] + '  — great bowling! 💕';
+    $('end').style.display = 'flex';
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
+    for (let i = 0; i < 36; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti'; c.textContent = ['🎳', '⭐', '💕', '✨'][i % 4];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDuration = 2 + Math.random() * 2 + 's';
+      c.style.animationDelay = Math.random() * 1.5 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+  }
+
+  // The aim arrow swings side to side.
+  function tick() {
+    if (!rolling) { aimT += 0.025; aim = Math.sin(aimT) * 0.22; draw(); }
+    requestAnimationFrame(tick);
+  }
+
+  function start() {
+    scores = [[], []]; player = 0; frame = 0; rollNo = 0;
+    freshPins(); resetBall();
+    $('end').style.display = 'none';
+    nextTurn();
+  }
+
+  $('bowl').onclick = () => { if (!rolling && player === 0) takeRoll(); };
+  cv.onclick = () => { if (!rolling && player === 0 && !$('bowl').disabled) takeRoll(); };
+  $('again').onclick = start;
+  start();
+  tick();
+</script>
+</body>
+</html>
