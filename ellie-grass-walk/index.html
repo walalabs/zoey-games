@@ -72,6 +72,25 @@
     font-family: inherit; font-size: 1.5rem; padding: 12px 28px; border: none; border-radius: 30px;
     background: #2fa52f; color: #fff; box-shadow: 0 5px 0 #1d6e1d; cursor: pointer; margin-top: 10px;
   }
+  #quiz {
+    position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none;
+    align-items: center; justify-content: center; z-index: 9; padding: 12px;
+  }
+  #quizCard {
+    background: #fff; border-radius: 24px; padding: 20px; text-align: center; width: min(92vw, 400px);
+    box-shadow: 0 6px 0 #9ccf8f;
+  }
+  #quizTitle { font-size: 1.2rem; color: #2f6b2f; }
+  #question { font-size: 3rem; margin: 12px 0; color: #333; }
+  #choices { display: flex; gap: 10px; justify-content: center; }
+  .choice {
+    font-family: inherit; font-size: 2rem; width: 80px; height: 80px; border: none; border-radius: 20px;
+    background: #ff5fa8; color: #fff; box-shadow: 0 5px 0 #c23b7c; cursor: pointer;
+  }
+  .choice:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
+  .choice.wrong { background: #ccc; box-shadow: 0 5px 0 #999; }
+  .choice.right { background: #2fa52f; box-shadow: 0 5px 0 #1d6e1d; }
+  #quizMsg { font-size: 1.2rem; min-height: 1.6em; margin-top: 12px; }
   .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; z-index: 11; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
 </style>
@@ -85,7 +104,15 @@
   <div id="middle">
     <div id="dice">🎲</div>
     <button id="roll">Roll!</button>
-    <div id="msg">Help Ellie eat 10 grass! Tap Roll!</div>
+    <div id="msg">Help Ellie eat 10 grass! Answer the math to munch! Tap Roll!</div>
+  </div>
+</div>
+<div id="quiz">
+  <div id="quizCard">
+    <div id="quizTitle">🐘 Help Ellie eat! What is…</div>
+    <div id="question"></div>
+    <div id="choices"></div>
+    <div id="quizMsg"></div>
   </div>
 </div>
 <div id="win">
@@ -174,14 +201,66 @@
     land();
   }
 
-  function land() {
+  // Math questions: grass = adding up to 10, big bush = adding or taking away up to 20.
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function makeQuestion(hard) {
+    let a, b, op, ans;
+    if (!hard) {
+      a = rand(1, 9); b = rand(1, 10 - a); op = '+'; ans = a + b;
+    } else if (Math.random() < 0.5) {
+      a = rand(5, 15); b = rand(1, 20 - a); op = '+'; ans = a + b;
+    } else {
+      a = rand(6, 20); b = rand(1, a - 1); op = '−'; ans = a - b;
+    }
+    const opts = new Set([ans]);
+    while (opts.size < 3) {
+      const w = ans + rand(-3, 3);
+      if (w >= 0 && w !== ans) opts.add(w);
+    }
+    return { text: a + ' ' + op + ' ' + b + ' = ?', ans, opts: [...opts].sort(() => Math.random() - 0.5) };
+  }
+
+  function ask(hard) {
+    return new Promise(resolve => {
+      const q = makeQuestion(hard);
+      const quiz = document.getElementById('quiz');
+      const choices = document.getElementById('choices');
+      const quizMsg = document.getElementById('quizMsg');
+      document.getElementById('question').textContent = q.text;
+      quizMsg.textContent = '';
+      choices.innerHTML = '';
+      let tries = 0;
+      q.opts.forEach(v => {
+        const b = document.createElement('button');
+        b.className = 'choice'; b.textContent = v;
+        b.onclick = () => {
+          if (b.classList.contains('wrong') || choices.dataset.done) return;
+          if (v === q.ans) {
+            b.classList.add('right'); choices.dataset.done = '1';
+            quizMsg.textContent = ['You got it! ⭐', 'Super smart! 🌟', 'Yes! Great job! 💕'][rand(0, 2)];
+            beep(784, .15); setTimeout(() => beep(1047, .2), 150);
+            setTimeout(() => { quiz.style.display = 'none'; delete choices.dataset.done; resolve(true); }, 1000);
+          } else {
+            tries++; b.classList.add('wrong'); beep(200, .2, 'triangle');
+            quizMsg.textContent = 'Good try! Try again! 💪';
+          }
+        };
+        choices.appendChild(b);
+      });
+      quiz.style.display = 'flex';
+    });
+  }
+
+  async function land() {
     const k = kinds[pos];
     if (eaten.has(pos)) {
       msg.textContent = 'Ellie already ate here. Roll again!';
     } else if (k === 'grass') {
+      await ask(false);
       grass += 1; eaten.add(pos); munch();
       msg.textContent = 'Munch munch! Ellie ate some grass! 🌱';
     } else if (k === 'big') {
+      await ask(true);
       grass += 2; eaten.add(pos); munch(); setTimeout(munch, 300);
       msg.textContent = 'A BIG bush! Ellie ate 2 grass! 🌿🌿';
     } else if (k === 'flower') {
@@ -220,7 +299,7 @@
     pos = 0; grass = 0; eaten.clear();
     win.style.display = 'none';
     dice.textContent = '🎲';
-    msg.textContent = 'Help Ellie eat 10 grass! Tap Roll!';
+    msg.textContent = 'Help Ellie eat 10 grass! Answer the math to munch! Tap Roll!';
     rollBtn.disabled = false;
     drawBoard();
   }
