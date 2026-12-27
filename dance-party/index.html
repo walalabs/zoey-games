@@ -14,7 +14,7 @@
     user-select: none; -webkit-user-select: none; touch-action: manipulation;
   }
   h1 { margin: 2px 0 4px; font-size: 1.7rem; color: #ff7ac0; text-shadow: 0 0 12px #ff3fa0; }
-  #stage { display: flex; align-items: flex-end; justify-content: center; gap: 26px; height: 120px; position: relative; width: min(96vw, 420px); }
+  #stage { display: flex; align-items: flex-end; justify-content: center; gap: 10px; height: 132px; position: relative; width: min(96vw, 420px); }
   #stage::before {
     content: ""; position: absolute; bottom: 0; left: 10%; right: 10%; height: 16px; border-radius: 50%;
     background: repeating-linear-gradient(90deg, #ff5fa8 0 20px, #222 20px 40px); opacity: .7;
@@ -22,6 +22,7 @@
   .dancer { position: relative; z-index: 1; transition: transform .15s; }
   #ellie { font-size: 5rem; line-height: 1; }
   #zoey svg { width: 92px; height: 92px; }
+  .singer { height: 120px; border-radius: 12px; box-shadow: 0 0 10px rgba(255,95,168,.7); transform-origin: 50% 100%; }
   #info { display: flex; justify-content: space-between; width: min(96vw, 420px); font-size: 1.1rem; margin: 6px 0 2px; }
   #feedback { height: 1.7em; font-size: 1.5rem; font-weight: bold; color: #ffd84d; text-shadow: 0 0 8px #ff3fa0; }
   #lanes {
@@ -68,8 +69,10 @@
 <a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
 <h1>💃 Dance Party 🕺</h1>
 <div id="stage">
+  <img class="dancer singer" id="rumi" src="rumi.png" alt="Rumi">
   <div class="dancer" id="ellie">🐘</div>
   <div class="dancer" id="zoey"></div>
+  <img class="dancer singer" id="mira" src="mira.png" alt="Mira">
 </div>
 <div id="info"><span>⭐ <b id="score">0</b></span><span id="combo"></span></div>
 <div id="feedback"></div>
@@ -80,7 +83,7 @@
   <div style="font-size:4rem">🐘💃</div>
   <h2>Dance Party!</h2>
   <p>Circles fall down. Tap the matching button when a circle reaches the ring! Just two buttons: ◀ and ▶</p>
-  <p>Every one you get makes Ellie and Zoey dance! 🎶</p>
+  <p>Every one you get makes everyone dance! 🎶</p>
   <button class="btn" id="go">Let's dance!</button>
 </div>
 
@@ -181,6 +184,7 @@
   }
 
   // ---------- Notes ----------
+  let singerHop = false;
   let notes = [], score = 0, combo = 0, hits = 0, raf;
   function makeChart() {
     const list = [];
@@ -220,6 +224,10 @@
     // Zoey bounces on the beat
     const beatPhase = (t / BEAT) % 1;
     $('zoey').style.transform = 'translateY(' + (-Math.abs(Math.sin(beatPhase * Math.PI)) * 12) + 'px)';
+    // Nadia's singers sway side to side on the beat.
+    const sway = Math.sin((t / BEAT) * Math.PI) * 7;
+    $('rumi').style.transform = 'rotate(' + sway + 'deg)' + (singerHop ? ' translateY(-16px)' : '');
+    $('mira').style.transform = 'rotate(' + (-sway) + 'deg)' + (singerHop ? ' translateY(-16px)' : '');
     if (t > SONG_BEATS * BEAT + .5) { finish(); return; }
     raf = requestAnimationFrame(frame);
   }
@@ -247,6 +255,7 @@
     const e = $('ellie');
     e.style.transform = LANES[lane].move;
     clearTimeout(hit.t); hit.t = setTimeout(() => e.style.transform = '', 170);
+    singerHop = true; clearTimeout(hit.s); hit.s = setTimeout(() => singerHop = false, 170);
   }
 
   function miss() {
@@ -275,7 +284,7 @@
     const stars = pct > .8 ? 3 : pct > .5 ? 2 : 1;
     $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
     $('endTitle').textContent = stars === 3 ? 'Super star dancer!' : stars === 2 ? 'Great dancing!' : 'Nice moves!';
-    $('endText').textContent = 'You got ' + hits + ' of ' + notes.length + ' and ' + score + ' points! Ellie and Zoey loved dancing with you! 💕';
+    $('endText').textContent = 'You got ' + hits + ' of ' + notes.length + ' and ' + score + ' points! Ellie, Zoey, Rumi and Mira loved dancing with you! 💕';
     $('end').style.display = 'flex';
     for (let i = 0; i < 36; i++) {
       const c = document.createElement('div');
