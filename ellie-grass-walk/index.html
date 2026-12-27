@@ -103,6 +103,7 @@
   #quizMsg { font-size: 1.2rem; min-height: 1.6em; margin-top: 12px; }
   .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; z-index: 11; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
 </style>
 </head>
 <body>

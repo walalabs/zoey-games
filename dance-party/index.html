@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 10px; height: 100vh; overflow: hidden;
+    margin: 0; padding: 10px; height: 100vh; height: 100dvh; overflow: hidden;
     font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
     background: radial-gradient(circle at 50% 20%, #4a1f4f, #120812 70%);
     display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff;
@@ -61,6 +61,7 @@
   #end { display: none; }
   .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
 </style>
 </head>
 <body>
@@ -114,10 +115,10 @@
   $('zoey').innerHTML = ZOEY_SVG;
 
   const LANES = [
-    { sym: '◀', color: '#ff5fa8', move: 'translateX(-18px) rotate(-15deg)' },
-    { sym: '▼', color: '#9b6bff', move: 'translateY(10px) scale(1.1, .85)' },
-    { sym: '▲', color: '#2ec4b6', move: 'translateY(-30px)' },
-    { sym: '▶', color: '#ffb020', move: 'translateX(18px) rotate(15deg)' },
+    { sym: '◀\uFE0E', color: '#ff5fa8', move: 'translateX(-18px) rotate(-15deg)' },
+    { sym: '▼\uFE0E', color: '#9b6bff', move: 'translateY(10px) scale(1.1, .85)' },
+    { sym: '▲\uFE0E', color: '#2ec4b6', move: 'translateY(-30px)' },
+    { sym: '▶\uFE0E', color: '#ffb020', move: 'translateX(18px) rotate(15deg)' },
   ];
   const KEYS = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, a: 0, s: 1, w: 2, d: 3 };
   const BPM = 100, BEAT = 60 / BPM, TRAVEL = BEAT * 2.4, SONG_BEATS = 64;
