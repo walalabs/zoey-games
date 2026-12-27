@@ -44,6 +44,13 @@
   }
   #bowl:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
   #bowl:disabled { background: #888; box-shadow: 0 5px 0 #555; }
+  #speeds { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; font-size: 1rem; }
+  #speeds button {
+    font-family: inherit; font-size: 1rem; border: 3px solid transparent; border-radius: 16px; background: #fff; color: #333;
+    padding: 6px 10px; cursor: pointer; box-shadow: 0 3px 0 #1b0f2a;
+  }
+  #speeds button span { display: block; font-size: 1.6rem; }
+  #speeds button.on { border-color: #ff5fa8; background: #ffe0f0; }
   #end {
     position: fixed; inset: 0; background: rgba(42,24,64,.95); display: none;
     flex-direction: column; align-items: center; justify-content: center; padding: 14px; z-index: 5;
@@ -84,6 +91,12 @@
 </div>
 <div id="msg"></div>
 <button id="bowl">Bowl! 🎳</button>
+<div id="speeds">
+  <span>Arrow speed:</span>
+  <button data-s="0.012"><span>🐢</span>Slow</button>
+  <button data-s="0.025" class="on"><span>🐇</span>Medium</button>
+  <button data-s="0.045"><span>🚀</span>Fast</button>
+</div>
 
 <div id="end">
   <div class="faces"><span>🐘</span><span id="endZoey"></span></div>
@@ -328,9 +341,20 @@
     }
   }
 
+  // Arrow speed buttons: slow, medium or fast swing. The choice is remembered on this device.
+  let swing = parseFloat(localStorage.getItem('bowlingSwing')) || 0.025;
+  document.querySelectorAll('#speeds button').forEach(b => {
+    b.classList.toggle('on', parseFloat(b.dataset.s) === swing);
+    b.onclick = () => {
+      swing = parseFloat(b.dataset.s);
+      localStorage.setItem('bowlingSwing', swing);
+      document.querySelectorAll('#speeds button').forEach(x => x.classList.toggle('on', x === b));
+    };
+  });
+
   // The aim arrow swings side to side.
   function tick() {
-    if (!rolling) { aimT += 0.025; aim = Math.sin(aimT) * 0.22; draw(); }
+    if (!rolling) { aimT += swing; aim = Math.sin(aimT) * 0.22; draw(); }
     requestAnimationFrame(tick);
   }
 
