@@ -36,6 +36,7 @@
   .back { background: repeating-linear-gradient(45deg, #ff5fa8 0 12px, #ff86bd 12px 24px); color: #fff; font-size: 2rem; }
   .front { background: #fff; transform: rotateY(180deg); font-size: clamp(2.2rem, 11vw, 3.4rem); }
   .front small { font-size: .8rem; margin-top: 2px; color: #666; }
+  .front .pic { height: 78%; max-width: 92%; object-fit: contain; }
   .card.matched .front { background: #d9ffd0; }
   .card.matched { animation: pop .4s; }
   @keyframes pop { 50% { transform: scale(1.1); } }
@@ -159,7 +160,8 @@
     players = mode === 'zoey'
       ? [{ name: 'You', face: '🐘' }, { name: 'Zoey', face: ZOEY_SVG }]
       : [{ name: 'Tries', face: '🐘' }];
-    const chosen = [ANIMALS[0], ...ANIMALS.slice(1).sort(() => Math.random() - .5).slice(0, pairs - 1)];
+    const SINGERS = [['<img class="pic" src="../art/rumi.png" alt="Rumi">', 'Rumi'], ['<img class="pic" src="../art/mira.png" alt="Mira">', 'Mira']];
+    const chosen = [ANIMALS[0], ...SINGERS, ...ANIMALS.slice(1).sort(() => Math.random() - .5).slice(0, pairs - 3)];
     const deck = [...chosen, ...chosen].sort(() => Math.random() - .5);
     const grid = $('grid'); grid.innerHTML = '';
     grid.style.gridTemplateColumns = 'repeat(4, 1fr)';

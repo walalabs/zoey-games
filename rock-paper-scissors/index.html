@@ -44,6 +44,10 @@
   }
   .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  .cheer { height: 90px; border-radius: 10px; background: #fff; box-shadow: 0 0 8px rgba(255,95,168,.6); transform-origin: 50% 100%; }
+  .cheer.jump { animation: cheerjump .35s 3; }
+  @keyframes cheerjump { 50% { transform: translateY(-22px) rotate(-6deg); } }
+  #cheers { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 16px; }
   body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
 </style>
 </head>
@@ -65,6 +69,11 @@
   <button class="pick" data-p="rock"><span>✊</span>Rock</button>
   <button class="pick" data-p="paper"><span>✋</span>Paper</button>
   <button class="pick" data-p="scissors"><span>✌️</span>Scissors</button>
+</div>
+<div id="cheers">
+  <img class="cheer" src="../art/rumi.png" alt="Rumi">
+  <span style="font-size:1rem;color:#c23b7c">Rumi and Mira<br>cheer for you! 📣</span>
+  <img class="cheer" src="../art/mira.png" alt="Mira">
 </div>
 <div id="win">
   <div class="big" id="winIcon">🏆</div>
@@ -92,6 +101,7 @@
     } catch (e) {}
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function cheer() { document.querySelectorAll('.cheer').forEach(c => { c.classList.remove('jump'); void c.offsetWidth; c.classList.add('jump'); }); }
   const buttons = [...document.querySelectorAll('.pick')];
 
   async function play(mine) {
@@ -109,7 +119,7 @@
     if (mine === hers) {
       $('msg').textContent = 'Same! It\'s a tie! 🤝';
     } else if (BEATS[mine] === hers) {
-      you++; $('msg').textContent = WHY[mine] + ' You win! ⭐';
+      you++; cheer(); $('msg').textContent = WHY[mine] + ' You win! ⭐';
       beep(784, .15); setTimeout(() => beep(1047, .2), 150);
     } else {
       zoey++; $('msg').textContent = WHY[hers] + ' Zoey wins this one!';
