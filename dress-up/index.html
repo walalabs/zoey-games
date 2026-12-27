@@ -77,12 +77,12 @@ const SKIN = ['#ffe0c7', '#f5c9a0', '#d9a066', '#a8693d', '#6e4223'];
 
 const TABS = [
   { key: 'hair', icon: '💇‍♀️', name: 'Hair', rows: [
-    { label: 'Style', field: 'hairStyle', opts: [['long','🧜‍♀️','Long'], ['bob','💁‍♀️','Short'], ['buns','🍡','Buns'], ['pony','🐴','Pony']] },
+    { label: 'Style', field: 'hairStyle', opts: [['long','🧜‍♀️','Long'], ['bob','💁‍♀️','Short'], ['buns','🍡','Buns'], ['pony','🐴','Pony'], ['braids','🥨','Braids']] },
     { label: 'Colour', field: 'hairColor', swatch: HAIR },
     { label: 'Skin', field: 'skin', swatch: Object.fromEntries(SKIN.map((c, i) => [i, c])) },
   ]},
   { key: 'dress', icon: '👗', name: 'Dress', rows: [
-    { label: 'Style', field: 'dress', opts: [['gown','👸','Gown'], ['party','💃','Party'], ['skirt','👚','Top + skirt'], ['suit','🦸‍♀️','Super suit']] },
+    { label: 'Style', field: 'dress', opts: [['gown','👸','Gown'], ['party','💃','Party'], ['skirt','👚','Top + skirt'], ['suit','🦸‍♀️','Super suit'], ['swiss','🇨🇭','Swiss dress']] },
     { label: 'Colour', field: 'dressColor', swatch: COLORS },
   ]},
   { key: 'shoes', icon: '👠', name: 'Shoes', rows: [
@@ -92,7 +92,7 @@ const TABS = [
   { key: 'extras', icon: '👑', name: 'Extras', rows: [
     { label: 'Tap to put on or take off', field: 'extras', multi: true, opts: [
       ['crown','👑','Crown'], ['bow','🎀','Bow'], ['flower','🌸','Flower'], ['glasses','🕶️','Glasses'],
-      ['necklace','📿','Necklace'], ['wings','🧚','Wings'], ['wand','⭐','Wand'], ['bag','👜','Bag']] },
+      ['necklace','📿','Necklace'], ['wings','🧚','Wings'], ['wand','⭐','Wand'], ['bag','👜','Bag'], ['edelweiss','🤍','Edelweiss'], ['flag','🇨🇭','Swiss flag']] },
   ]},
 ];
 
@@ -155,6 +155,15 @@ function draw() {
     ${bodice}<path d="M80 172 L120 172 L120 182 L80 182 Z" fill="#f2c230" ${line}/>
     <path d="M100 128 L105 140 L118 140 L108 148 L112 160 L100 152 L88 160 L92 148 L82 140 L95 140 Z" fill="#fff"/>
     <path d="M80 114 Q60 200 52 280 L72 270 Q78 190 92 118 Z" fill="${dl}" opacity=".85"/>`;
+  if (look.dress === 'swiss') s += `<path d="M84 166 L116 166 L148 252 Q100 266 52 252 Z" fill="${dc}" ${line}/>
+    <path d="M56 248 Q100 262 144 248" stroke="#2b2b2b" stroke-width="4" fill="none"/>
+    <path d="M88 168 L112 168 L122 244 Q100 250 78 244 Z" fill="#fff" ${line}/>
+    <path d="M78 244 Q100 250 122 244" stroke="#ddd" stroke-width="3" fill="none" stroke-dasharray="3 3"/>
+    <path d="M78 112 L122 112 L118 172 L82 172 Z" fill="#fff" ${line}/>
+    <circle cx="77" cy="120" r="11" fill="#fff" ${line}/><circle cx="123" cy="120" r="11" fill="#fff" ${line}/>
+    <path d="M84 126 L116 126 L117 172 L83 172 Z" fill="#2b2b2b"/><path d="M84 126 L116 126" stroke="#ef4444" stroke-width="4"/>
+    <path d="M94 134 L106 142 M106 134 L94 142 M94 146 L106 154 M106 146 L94 154 M94 158 L106 166 M106 158 L94 166" stroke="#ef4444" stroke-width="2"/>
+    <g fill="#ef4444"><circle cx="65" cy="210" r="4"/><circle cx="100" cy="258" r="0"/><circle cx="134" cy="214" r="4"/><circle cx="70" cy="238" r="4"/><circle cx="130" cy="240" r="4"/></g>`;
 
   // head
   s += `<circle cx="100" cy="68" r="32" fill="${skin}"/>`;
@@ -166,6 +175,10 @@ function draw() {
   // hair front
   if (look.hairStyle === 'buns') s += `<path d="M68 66 Q66 32 100 34 Q134 32 132 66 Q120 46 100 48 Q82 46 68 66 Z" fill="${hair}"/>`;
   else s += `<path d="M66 70 Q64 30 100 32 Q136 30 134 70 Q126 48 110 46 Q102 56 88 50 Q74 52 66 70 Z" fill="${hair}"/>`;
+  if (look.hairStyle === 'braids') [70, 130].forEach(x => {
+    for (let y = 80; y <= 160; y += 13) s += `<ellipse cx="${x}" cy="${y}" rx="8" ry="8" fill="${hair}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`;
+    s += `<path d="M${x} 170 L${x - 8} 164 L${x - 8} 176 Z M${x} 170 L${x + 8} 164 L${x + 8} 176 Z" fill="#ef4444"/>`;
+  });
 
   // extras
   if (has('glasses')) s += `<rect x="78" y="61" width="19" height="13" rx="5" fill="#222"/><rect x="103" y="61" width="19" height="13" rx="5" fill="#222"/><path d="M97 66 L103 66" stroke="#222" stroke-width="3"/>`;
@@ -177,6 +190,9 @@ function draw() {
   if (has('wand')) s += `<path d="M142 200 L166 140" stroke="#c9a0ff" stroke-width="4" stroke-linecap="round"/>
     <path d="M168 122 L172 134 L184 134 L174 141 L178 153 L168 146 L158 153 L162 141 L152 134 L164 134 Z" fill="#f2c230" stroke="#a87a00" stroke-width="1.5"/>`;
   if (has('bag')) s += `<path d="M48 206 Q58 186 68 206" stroke="#7a4a24" stroke-width="3" fill="none"/><rect x="42" y="204" width="32" height="24" rx="6" fill="#ff5fa8" stroke="#c23b7c" stroke-width="2"/>`;
+  if (has('edelweiss')) s += `<g transform="translate(114 124)">${[0,45,90,135,180,225,270,315].map(a => `<ellipse cx="${Math.cos(a * Math.PI / 180) * 6}" cy="${Math.sin(a * Math.PI / 180) * 6}" rx="4.5" ry="2.5" fill="#fff" stroke="#ccc" stroke-width=".8" transform="rotate(${a} ${Math.cos(a * Math.PI / 180) * 6} ${Math.sin(a * Math.PI / 180) * 6})"/>`).join('')}<circle r="3.5" fill="#f2c230"/></g>`;
+  if (has('flag')) s += `<path d="M58 200 L40 108" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>
+    <rect x="10" y="106" width="30" height="30" fill="#ef2b2b"/><path d="M22 112 h6 v7 h7 v6 h-7 v7 h-6 v-7 h-7 v-6 h7 Z" fill="#fff"/>`;
   // hands on top
   s += `<circle cx="58" cy="201" r="7" fill="${skin}"/><circle cx="142" cy="201" r="7" fill="${skin}"/>`;
 
@@ -259,13 +275,13 @@ function show() {
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function surprise() {
-  look.hairStyle = pick(['long', 'bob', 'buns', 'pony']);
+  look.hairStyle = pick(['long', 'bob', 'buns', 'pony', 'braids']);
   look.hairColor = pick(Object.keys(HAIR));
-  look.dress = pick(['gown', 'party', 'skirt', 'suit']);
+  look.dress = pick(['gown', 'party', 'skirt', 'suit', 'swiss']);
   look.dressColor = pick(Object.keys(COLORS));
   look.shoes = pick(['flats', 'boots', 'sneakers']);
   look.shoeColor = pick(Object.keys(COLORS));
-  const all = ['crown', 'bow', 'flower', 'glasses', 'necklace', 'wings', 'wand', 'bag'];
+  const all = ['crown', 'bow', 'flower', 'glasses', 'necklace', 'wings', 'wand', 'bag', 'edelweiss', 'flag'];
   look.extras = all.filter(() => Math.random() < 0.3);
   try { [784, 988, 1175].forEach((f, i) => note(f, i * 0.07, 0.12, 'sine', 0.14)); } catch (e) {}
   document.getElementById('say').textContent = 'Ta-da! A surprise look! 🎲';
