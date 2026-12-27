@@ -174,8 +174,8 @@
   const SEASONS = {
     spring: { label: '🌸 Spring', food: '🌱', big: '🌿', fun1: '🌸', fun2: '💧', drift: '🌸', foodName: 'some grass', bigName: 'A BIG bush',
               fun1Msg: 'smells the pretty flowers. Mmm! 🌸', fun2Msg: 'Splash! {n} splashes in a puddle! 💦', regrow: 'The grass grew back! 🌱' },
-    summer: { label: '☀️ Summer', food: '🌿', big: '🍉', fun1: '🌻', fun2: '🏖️', drift: '', foodName: 'some grass', bigName: 'A juicy watermelon',
-              fun1Msg: 'waves at the tall sunflowers! 🌻', fun2Msg: 'Splash! {n} cools off in the water! 💦', regrow: 'More yummy food grew back! 🌿' },
+    summer: { label: '☀️ Summer', food: '🌿', big: '🍉', fun1: '🎂', fun2: '🏖️', drift: '', foodName: 'some grass', bigName: 'A juicy watermelon',
+              fun1Msg: 'finds a birthday cake! Happy birthday! 🎂🎉', fun2Msg: 'Splash! {n} cools off in the water! 💦', regrow: 'More yummy food grew back! 🌿' },
     autumn: { label: '🍂 Autumn', food: '🍎', big: '🎃', fun1: '🍂', fun2: '🌰', drift: '🍂', foodName: 'an apple', bigName: 'A BIG pumpkin',
               fun1Msg: 'jumps in a pile of crunchy leaves! 🍂', fun2Msg: 'finds an acorn and gives it to a squirrel! 🐿️', regrow: 'More apples fell from the trees! 🍎' },
     winter: { label: '❄️ Winter', food: '🌾', big: '🥕', fun1: '⛄', fun2: '❄️', drift: '❄️', foodName: 'some hay', bigName: 'A bunch of carrots',
@@ -274,6 +274,11 @@
   const munch = () => { beep(220, .08, 'square'); setTimeout(() => beep(180, .08, 'square'), 120); };
   const yay = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // The first two lines of Happy Birthday (a traditional tune).
+  function birthdayTune() {
+    [[392,.3],[392,.15],[440,.45],[392,.45],[523,.45],[494,.8],[392,.3],[392,.15],[440,.45],[392,.45],[587,.45],[523,.8]]
+      .reduce((t, [f, d]) => { setTimeout(() => beep(f, d * .9, 'triangle'), t * 1000); return t + d; }, 0);
+  }
 
   // Math questions: grass = adding up to 10, big bush = adding or taking away up to 20.
   const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -359,7 +364,7 @@
       msg.textContent = S().bigName + '! ' + name + ' gets 2! ' + S().big + S().big;
     } else if (k === 'flower') {
       msg.textContent = name + ' ' + S().fun1Msg;
-      beep(880, .25);
+      if (season === 'summer') birthdayTune(); else beep(880, .25);
     } else if (k === 'splash') {
       const m = S().fun2Msg;
       msg.textContent = m.includes('{n}') ? m.replace('{n}', name) : name + ' ' + m;
