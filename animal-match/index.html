@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Animal Match</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 10px; min-height: 100vh;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#e0f7ff, #ffe8f4);
+    display: flex; flex-direction: column; align-items: center; text-align: center; color: #333;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  h1 { margin: 4px 0 8px; font-size: 1.9rem; color: #c23b7c; }
+  #players { display: flex; gap: 10px; justify-content: center; width: min(96vw, 440px); margin-bottom: 6px; }
+  .player {
+    flex: 1; background: #fff; border-radius: 18px; padding: 6px; border: 4px solid transparent;
+    display: flex; align-items: center; justify-content: center; gap: 8px; transition: border-color .3s;
+  }
+  .player.turn { border-color: #ff5fa8; }
+  .player .face { font-size: 2.2rem; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+  .player .face svg { width: 46px; height: 46px; }
+  .player .pts { font-size: 1.5rem; font-weight: bold; color: #c23b7c; }
+  #msg { font-size: 1.25rem; min-height: 1.6em; margin: 4px 0 8px; }
+  #grid { display: grid; gap: 8px; width: min(96vw, 440px); }
+  .card { aspect-ratio: 3 / 4; perspective: 600px; cursor: pointer; }
+  .inner { position: relative; width: 100%; height: 100%; transition: transform .4s; transform-style: preserve-3d; }
+  .card.up .inner, .card.matched .inner { transform: rotateY(180deg); }
+  .side {
+    position: absolute; inset: 0; border-radius: 16px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    box-shadow: 0 4px 0 rgba(0,0,0,.15);
+  }
+  .back { background: repeating-linear-gradient(45deg, #ff5fa8 0 12px, #ff86bd 12px 24px); color: #fff; font-size: 2rem; }
+  .front { background: #fff; transform: rotateY(180deg); font-size: clamp(2.2rem, 11vw, 3.4rem); }
+  .front small { font-size: .8rem; margin-top: 2px; color: #666; }
+  .card.matched .front { background: #d9ffd0; }
+  .card.matched { animation: pop .4s; }
+  @keyframes pop { 50% { transform: scale(1.1); } }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(255,240,248,.96); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 16px; z-index: 5; gap: 8px;
+  }
+  .overlay h2 { font-size: 1.8rem; color: #c23b7c; margin: 4px; }
+  .choices { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .choices button {
+    font-family: inherit; font-size: 1.2rem; border: 4px solid transparent; border-radius: 20px; background: #fff;
+    box-shadow: 0 5px 0 #f2b5d4; cursor: pointer; padding: 10px 16px; min-width: 130px;
+  }
+  .choices button .em { display: block; font-size: 2.6rem; height: 54px; display: flex; align-items: center; justify-content: center; }
+  .choices button .em svg { width: 50px; height: 50px; }
+  .choices button.on { border-color: #ff5fa8; }
+  .btn {
+    font-family: inherit; font-size: 1.6rem; padding: 12px 34px; border: none; border-radius: 30px;
+    background: #ff5fa8; color: #fff; box-shadow: 0 5px 0 #c23b7c; cursor: pointer; margin-top: 10px;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
+  #end { display: none; }
+  #end .big { font-size: 5rem; }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>🃏 Animal Match 🐘</h1>
+<div id="players"></div>
+<div id="msg"></div>
+<div id="grid"></div>
+
+<div class="overlay" id="setup">
+  <h2>Who is playing?</h2>
+  <div class="choices" id="who">
+    <button data-v="solo" class="on"><span class="em">🐘</span>Just me</button>
+    <button data-v="zoey"><span class="em" id="zoeyPick"></span>With Zoey</button>
+  </div>
+  <h2>How many cards?</h2>
+  <div class="choices" id="size">
+    <button data-v="6" class="on"><span class="em">🃏</span>Easy (12)</button>
+    <button data-v="8"><span class="em">🃏🃏</span>Harder (16)</button>
+  </div>
+  <button class="btn" id="go">Play!</button>
+</div>
+
+<div class="overlay" id="end">
+  <div class="big" id="endIcon">🎉</div>
+  <h2 id="endTitle"></h2>
+  <div style="font-size:1.3rem" id="endText"></div>
+  <button class="btn" id="again">Play again</button>
+</div>
+
+<script>
+  const ZOEY_SVG = `
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="48" fill="#ffe0f0"/>
+    <path d="M18 58 Q14 20 50 16 Q86 20 82 58 L82 80 Q74 70 72 52 L28 52 Q26 70 18 80 Z" fill="#2b1b2e"/>
+    <circle cx="50" cy="54" r="27" fill="#f6c9a3"/>
+    <path d="M23 50 Q30 26 50 26 Q70 26 77 50 Q66 36 50 38 Q34 36 23 50 Z" fill="#2b1b2e"/>
+    <g transform="translate(70 26) rotate(20)">
+      <path d="M0 0 L-12 -8 L-12 8 Z" fill="#ff5fa8"/>
+      <path d="M0 0 L12 -8 L12 8 Z" fill="#ff5fa8"/>
+      <circle r="4" fill="#ff8fc2"/>
+    </g>
+    <ellipse cx="40" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/>
+    <ellipse cx="60" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/>
+    <circle cx="41.5" cy="52" r="1.6" fill="#fff"/>
+    <circle cx="61.5" cy="52" r="1.6" fill="#fff"/>
+    <circle cx="33" cy="63" r="4" fill="#ff9fbf" opacity=".7"/>
+    <circle cx="67" cy="63" r="4" fill="#ff9fbf" opacity=".7"/>
+    <path d="M40 64 Q50 75 60 64 Q50 69 40 64 Z" fill="#c23b5c"/>
+  </svg>`;
+  const $ = id => document.getElementById(id);
+  $('zoeyPick').innerHTML = ZOEY_SVG;
+
+  const ANIMALS = [
+    ['🐘', 'Elephant'], ['🦒', 'Giraffe'], ['🐼', 'Panda'], ['🦄', 'Unicorn'], ['🐰', 'Bunny'], ['🐶', 'Puppy'],
+    ['🐱', 'Kitty'], ['🦁', 'Lion'], ['🐵', 'Monkey'], ['🐧', 'Penguin'], ['🐢', 'Turtle'], ['🦋', 'Butterfly'],
+  ];
+
+  let mode = 'solo', pairs = 6;
+  let cards = [], open = [], busy = false, turn = 0, points = [0, 0], tries = 0, players = [];
+  let zoeyMemory = new Map(); // card index -> animal, for the cards Zoey remembers seeing
+
+  // Sounds
+  let ac;
+  function beep(f, len = .12, type = 'sine', vol = .2) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + len);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + len);
+    } catch (e) {}
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function pickGroup(group, value) {
+    document.querySelectorAll('#' + group + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === value));
+  }
+  document.querySelectorAll('#who button').forEach(b => b.onclick = () => { mode = b.dataset.v; pickGroup('who', mode); });
+  document.querySelectorAll('#size button').forEach(b => b.onclick = () => { pairs = +b.dataset.v; pickGroup('size', b.dataset.v); });
+
+  function showPlayers() {
+    const el = $('players'); el.innerHTML = '';
+    players.forEach((p, i) => {
+      const d = document.createElement('div');
+      d.className = 'player' + (players.length > 1 && i === turn ? ' turn' : '');
+      d.innerHTML = '<div class="face">' + p.face + '</div><div><div>' + p.name + '</div><div class="pts">' + points[i] + ' ⭐</div></div>';
+      el.appendChild(d);
+    });
+  }
+
+  function start() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    players = mode === 'zoey'
+      ? [{ name: 'You', face: '🐘' }, { name: 'Zoey', face: ZOEY_SVG }]
+      : [{ name: 'Tries', face: '🐘' }];
+    const chosen = [ANIMALS[0], ...ANIMALS.slice(1).sort(() => Math.random() - .5).slice(0, pairs - 1)];
+    const deck = [...chosen, ...chosen].sort(() => Math.random() - .5);
+    const grid = $('grid'); grid.innerHTML = '';
+    grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    cards = deck.map(([em, name], i) => {
+      const c = document.createElement('div');
+      c.className = 'card';
+      c.innerHTML = '<div class="inner"><div class="side back">⭐</div><div class="side front">' + em + '<small>' + name + '</small></div></div>';
+      c.onclick = () => { if (!busy && (players.length === 1 || turn === 0)) flip(i); };
+      grid.appendChild(c);
+      return { em, name, el: c, matched: false };
+    });
+    open = []; busy = false; turn = 0; points = [0, 0]; tries = 0; zoeyMemory = new Map();
+    $('setup').style.display = 'none'; $('end').style.display = 'none';
+    $('msg').textContent = 'Find two animals that match!';
+    showPlayers();
+  }
+
+  function remember(i) { if (Math.random() < .4) zoeyMemory.set(i, cards[i].em); }
+
+  async function flip(i) {
+    const c = cards[i];
+    if (c.matched || open.includes(i) || open.length >= 2) return;
+    c.el.classList.add('up'); open.push(i);
+    beep(500 + open.length * 100, .08, 'triangle');
+    remember(i);
+    if (open.length < 2) return;
+    busy = true;
+    const [a, b] = open.map(k => cards[k]);
+    if (players.length === 1) { tries++; points[0] = tries; }
+    await sleep(700);
+    if (a.em === b.em) {
+      a.matched = b.matched = true;
+      a.el.classList.add('matched'); b.el.classList.add('matched');
+      a.el.classList.remove('up'); b.el.classList.remove('up');
+      open.forEach(k => zoeyMemory.delete(k));
+      if (players.length > 1) points[turn]++;
+      $('msg').textContent = a.name + '! A match! ' + (players.length > 1 ? 'Go again!' : '🎉');
+      [659, 784, 1047].forEach((f, k) => setTimeout(() => beep(f, .15), k * 100));
+    } else {
+      a.el.classList.remove('up'); b.el.classList.remove('up');
+      beep(250, .15, 'triangle');
+      if (players.length > 1) turn = 1 - turn;
+      $('msg').textContent = players.length > 1 ? (turn === 0 ? 'Your turn!' : "Zoey's turn…") : 'Not a match. Try again!';
+    }
+    open = [];
+    showPlayers();
+    await sleep(450);
+    busy = false;
+    if (cards.every(k => k.matched)) { finish(); return; }
+    if (players.length > 1 && turn === 1) zoeyTurn();
+  }
+
+  // Zoey plays like a friend: she remembers some of the cards she has seen, not all of them.
+  async function zoeyTurn() {
+    busy = true;
+    await sleep(700);
+    const left = cards.map((c, i) => i).filter(i => !cards[i].matched);
+    const known = [...zoeyMemory.entries()].filter(([i]) => !cards[i].matched);
+    let first, second;
+    for (const [i, em] of known) {
+      const twin = known.find(([j, e]) => j !== i && e === em);
+      if (twin) { first = i; second = twin[0]; break; }
+    }
+    if (first === undefined) {
+      const unknown = left.filter(i => !zoeyMemory.has(i));
+      first = (unknown.length ? unknown : left)[Math.floor(Math.random() * (unknown.length || left.length))];
+    }
+    busy = false; flip(first); busy = true;
+    await sleep(800);
+    if (second === undefined) {
+      const twin = known.find(([j, e]) => j !== first && e === cards[first].em);
+      if (twin) second = twin[0];
+      else {
+        const pool = left.filter(i => i !== first && !zoeyMemory.has(i));
+        const any = left.filter(i => i !== first);
+        const from = pool.length ? pool : any;
+        second = from[Math.floor(Math.random() * from.length)];
+      }
+    }
+    busy = false; flip(second);
+  }
+
+  function finish() {
+    if (players.length > 1) {
+      const [me, z] = points;
+      $('endIcon').textContent = me > z ? '🏆' : me < z ? '😄' : '🤝';
+      $('endTitle').textContent = me > z ? 'You win!' : me < z ? 'Zoey wins this time!' : "It's a tie!";
+      $('endText').textContent = 'You found ' + me + ', Zoey found ' + z + '. Great memory! 💕';
+    } else {
+      $('endIcon').textContent = '🎉';
+      $('endTitle').textContent = 'You found them all!';
+      $('endText').textContent = 'It took you ' + tries + ' tries. Super memory! 💕';
+    }
+    $('end').style.display = 'flex';
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
+    for (let i = 0; i < 36; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti'; c.textContent = ANIMALS[i % pairs][0];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDuration = 2 + Math.random() * 2 + 's';
+      c.style.animationDelay = Math.random() * 1.5 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+  }
+
+  $('go').onclick = start;
+  $('again').onclick = () => { $('end').style.display = 'none'; $('setup').style.display = 'flex'; };
+</script>
+</body>
+</html>
