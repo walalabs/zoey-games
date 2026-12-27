@@ -9,7 +9,8 @@
   body {
     margin: 0;
     font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
-    background: linear-gradient(#bfe9ff, #e8ffd9);
+    background: var(--sky);
+    transition: background .6s;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -39,10 +40,21 @@
     border-radius: 14px; display: flex; align-items: center; justify-content: center;
     font-size: clamp(1.4rem, 6vw, 2.2rem); position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.15);
   }
-  .sq.grass { background: #9be38f; }
-  .sq.big { background: #5cc95c; }
-  .sq.flower { background: #ffc8e4; }
-  .sq.splash { background: #9fd8ff; }
+  body { --sky: linear-gradient(#bfe9ff, #e8ffd9); --food: #9be38f; --big: #5cc95c; --fun1: #ffc8e4; --fun2: #9fd8ff; }
+  body.summer { --sky: linear-gradient(#7fd4ff, #fff3b0); --food: #b5e86b; --big: #ffb3a0; --fun1: #ffe066; --fun2: #7fd8ff; }
+  body.autumn { --sky: linear-gradient(#ffd9a8, #f6e3c6); --food: #f2b56b; --big: #e8845a; --fun1: #d9a066; --fun2: #c7b8a0; }
+  body.winter { --sky: linear-gradient(#9fb8d9, #f2f7ff); --food: #e6d9a8; --big: #ffc9a0; --fun1: #ffffff; --fun2: #cfe6ff; }
+  .sq.grass { background: var(--food); }
+  .sq.big { background: var(--big); }
+  .sq.flower { background: var(--fun1); }
+  .sq.splash { background: var(--fun2); }
+  #season {
+    font-family: inherit; font-size: 1.1rem; border: none; border-radius: 20px; background: #fff; color: #333;
+    padding: 6px 16px; margin: -2px 0 8px; box-shadow: 0 3px 0 rgba(0,0,0,.15); cursor: pointer;
+  }
+  #season:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.15); }
+  .drift { position: fixed; top: -30px; pointer-events: none; z-index: 0; animation: drift linear forwards; opacity: .85; }
+  @keyframes drift { to { transform: translate(40px, 110vh) rotate(360deg); } }
   .sq.start { background: #ffe680; font-size: clamp(.8rem, 3vw, 1.1rem); font-weight: bold; }
   .sq.eaten { opacity: .55; }
   .token {
@@ -109,6 +121,7 @@
 <body>
 <a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
 <h1>🐘 Ellie's Grass Walk 🌱</h1>
+<button id="season"></button>
 <div id="bellies"></div>
 <div id="board">
   <div id="middle">
@@ -157,7 +170,44 @@
 
   const kinds = ['start','grass','flower','grass','big','grass','splash','grass',
                  'big','grass','flower','grass','big','grass','splash','grass'];
-  const icons = { start: 'Start', grass: '🌱', big: '🌿', flower: '🌸', splash: '💧' };
+  // Seasons change the colours, what Ellie eats, and what she finds on the way.
+  const SEASONS = {
+    spring: { label: '🌸 Spring', food: '🌱', big: '🌿', fun1: '🌸', fun2: '💧', drift: '🌸', foodName: 'some grass', bigName: 'A BIG bush',
+              fun1Msg: 'smells the pretty flowers. Mmm! 🌸', fun2Msg: 'Splash! {n} splashes in a puddle! 💦', regrow: 'The grass grew back! 🌱' },
+    summer: { label: '☀️ Summer', food: '🌿', big: '🍉', fun1: '🌻', fun2: '🏖️', drift: '', foodName: 'some grass', bigName: 'A juicy watermelon',
+              fun1Msg: 'waves at the tall sunflowers! 🌻', fun2Msg: 'Splash! {n} cools off in the water! 💦', regrow: 'More yummy food grew back! 🌿' },
+    autumn: { label: '🍂 Autumn', food: '🍎', big: '🎃', fun1: '🍂', fun2: '🌰', drift: '🍂', foodName: 'an apple', bigName: 'A BIG pumpkin',
+              fun1Msg: 'jumps in a pile of crunchy leaves! 🍂', fun2Msg: 'finds an acorn and gives it to a squirrel! 🐿️', regrow: 'More apples fell from the trees! 🍎' },
+    winter: { label: '❄️ Winter', food: '🌾', big: '🥕', fun1: '⛄', fun2: '❄️', drift: '❄️', foodName: 'some hay', bigName: 'A bunch of carrots',
+              fun1Msg: 'says hi to a snowman! ⛄', fun2Msg: 'catches snowflakes! ❄️', regrow: 'The farmer brought more hay! 🌾' },
+  };
+  const ORDER = ['spring', 'summer', 'autumn', 'winter'];
+  const monthSeason = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
+  let season = localStorage.getItem('ellieSeason') || monthSeason;
+  const S = () => SEASONS[season];
+  const icons = {};
+  function applySeason() {
+    const s = S();
+    Object.assign(icons, { start: 'Start', grass: s.food, big: s.big, flower: s.fun1, splash: s.fun2 });
+    document.body.className = season;
+    document.getElementById('season').textContent = s.label + ' — tap to change';
+  }
+  document.getElementById('season').onclick = () => {
+    season = ORDER[(ORDER.indexOf(season) + 1) % ORDER.length];
+    localStorage.setItem('ellieSeason', season);
+    applySeason();
+    if (players.length) draw();
+  };
+  setInterval(() => {
+    const d = S().drift; if (!d) return;
+    const e = document.createElement('div');
+    e.className = 'drift'; e.textContent = d;
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.fontSize = (14 + Math.random() * 14) + 'px';
+    e.style.animationDuration = 5 + Math.random() * 4 + 's';
+    document.body.appendChild(e);
+    setTimeout(() => e.remove(), 9500);
+  }, 700);
   const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
   const GOAL = 10;
   const FRIENDS = [
@@ -302,19 +352,20 @@
     } else if (k === 'grass') {
       await ask(false, p);
       p.grass += 1; p.eaten.add(p.pos); munch();
-      msg.textContent = 'Munch munch! ' + name + ' ate some grass! 🌱';
+      msg.textContent = 'Munch munch! ' + name + ' ate ' + S().foodName + '! ' + S().food;
     } else if (k === 'big') {
       await ask(true, p);
       p.grass += 2; p.eaten.add(p.pos); munch(); setTimeout(munch, 300);
-      msg.textContent = 'A BIG bush! ' + name + ' ate 2 grass! 🌿🌿';
+      msg.textContent = S().bigName + '! ' + name + ' gets 2! ' + S().big + S().big;
     } else if (k === 'flower') {
-      msg.textContent = name + ' smells the pretty flowers. Mmm! 🌸';
+      msg.textContent = name + ' ' + S().fun1Msg;
       beep(880, .25);
     } else if (k === 'splash') {
-      msg.textContent = 'Splash! ' + name + ' splashes in the water! 💦';
+      const m = S().fun2Msg;
+      msg.textContent = m.includes('{n}') ? m.replace('{n}', name) : name + ' ' + m;
       beep(300, .3, 'sawtooth');
     } else {
-      msg.textContent = 'Back at Start! The grass grew back! 🌱';
+      msg.textContent = 'Back at Start! ' + S().regrow;
     }
     draw();
     if (p.grass >= GOAL) {
@@ -361,7 +412,7 @@
     dice.textContent = '🎲';
     msg.textContent = players.length > 1
       ? 'Who fills their tummy first? Answer the math to munch! Tap Roll!'
-      : 'Help Ellie eat 10 grass! Answer the math to munch! Tap Roll!';
+      : 'Help Ellie fill her tummy! Answer the math to munch! Tap Roll!';
     rollBtn.disabled = false;
     draw();
   }
@@ -384,6 +435,7 @@
     $('setup').style.display = 'flex';
   };
   rollBtn.onclick = roll;
+  applySeason();
 </script>
 </body>
 </html>
