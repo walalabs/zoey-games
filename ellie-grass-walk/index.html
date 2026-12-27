@@ -178,8 +178,8 @@
               fun1Msg: 'finds a birthday cake! Happy birthday! 🎂🎉', fun2Msg: 'Splash! {n} cools off in the water! 💦', regrow: 'More yummy food grew back! 🌿' },
     autumn: { label: '🍂 Autumn', food: '🍎', big: '🎃', fun1: '🍂', fun2: '🌰', drift: '🍂', foodName: 'an apple', bigName: 'A BIG pumpkin',
               fun1Msg: 'jumps in a pile of crunchy leaves! 🍂', fun2Msg: 'finds an acorn and gives it to a squirrel! 🐿️', regrow: 'More apples fell from the trees! 🍎' },
-    winter: { label: '❄️ Winter', food: '🌾', big: '🥕', fun1: '⛄', fun2: '❄️', drift: '❄️', foodName: 'some hay', bigName: 'A bunch of carrots',
-              fun1Msg: 'says hi to a snowman! ⛄', fun2Msg: 'catches snowflakes! ❄️', regrow: 'The farmer brought more hay! 🌾' },
+    winter: { label: '❄️ Winter', food: '🌾', big: '🥕', fun1: '⛄', fun2: '🎅', drift: '❄️', foodName: 'some hay', bigName: 'A bunch of carrots',
+              fun1Msg: 'says hi to a snowman! ⛄', fun2Msg: 'Ho ho ho! Santa waves at {n}! 🎅🎄', regrow: 'The farmer brought more hay! 🌾' },
   };
   const ORDER = ['spring', 'summer', 'autumn', 'winter'];
   const monthSeason = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
@@ -275,6 +275,11 @@
   const yay = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 140));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   // The first two lines of Happy Birthday (a traditional tune).
+  // The chorus start of Jingle Bells (a traditional tune).
+  function jingleTune() {
+    [[659,.25],[659,.25],[659,.5],[659,.25],[659,.25],[659,.5],[659,.25],[784,.25],[523,.35],[587,.15],[659,.8]]
+      .reduce((t, [f, d]) => { setTimeout(() => beep(f, d * .9, 'triangle'), t * 1000); return t + d; }, 0);
+  }
   function birthdayTune() {
     [[392,.3],[392,.15],[440,.45],[392,.45],[523,.45],[494,.8],[392,.3],[392,.15],[440,.45],[392,.45],[587,.45],[523,.8]]
       .reduce((t, [f, d]) => { setTimeout(() => beep(f, d * .9, 'triangle'), t * 1000); return t + d; }, 0);
@@ -368,7 +373,7 @@
     } else if (k === 'splash') {
       const m = S().fun2Msg;
       msg.textContent = m.includes('{n}') ? m.replace('{n}', name) : name + ' ' + m;
-      beep(300, .3, 'sawtooth');
+      if (season === 'winter') jingleTune(); else beep(300, .3, 'sawtooth');
     } else {
       msg.textContent = 'Back at Start! ' + S().regrow;
     }
