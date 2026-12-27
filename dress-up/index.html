@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dress Up Party</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px; min-height: 100vh;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#ffe0f0, #f3e0ff);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  h1 { margin: 4px 0 6px; font-size: 1.9rem; color: #c23b7c; }
+  #stage { display: flex; align-items: flex-end; justify-content: center; gap: 4px; position: relative; }
+  #doll { width: min(58vw, 230px); height: auto; filter: drop-shadow(0 6px 6px rgba(194,59,124,.25)); }
+  #doll.spin { animation: twirl .9s ease-in-out; }
+  @keyframes twirl { 50% { transform: scale(1.08) rotate(-4deg); } }
+  .cheer { height: 78px; border-radius: 10px; background: #fff; box-shadow: 0 0 8px rgba(255,95,168,.6); transform-origin: 50% 100%; margin-bottom: 8px; }
+  .cheer.jump { animation: cheerjump .35s 3; }
+  @keyframes cheerjump { 50% { transform: translateY(-22px) rotate(-6deg); } }
+  #say { font-size: 1.3rem; color: #c23b7c; min-height: 1.6em; margin: 4px 0; }
+  #tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0 8px; }
+  .tab {
+    font-family: inherit; font-size: 1rem; border: none; border-radius: 18px; padding: 8px 12px;
+    background: #fff; color: #c23b7c; box-shadow: 0 3px 0 #f2b5d4; cursor: pointer;
+  }
+  .tab.on { background: #ff5fa8; color: #fff; box-shadow: 0 3px 0 #c23b7c; }
+  .tab span { font-size: 1.5rem; display: block; }
+  #panel { background: #fff; border-radius: 20px; padding: 8px 10px; box-shadow: 0 3px 0 #f2b5d4; width: min(96vw, 460px); }
+  .rowlbl { font-size: .95rem; color: #888; margin: 4px 0 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
+  .opt {
+    font-family: inherit; font-size: .9rem; min-width: 56px; height: 56px; border-radius: 16px; cursor: pointer;
+    border: 3px solid #eee; background: #fff; padding: 2px 6px;
+  }
+  .opt .em { font-size: 1.6rem; display: block; line-height: 1.1; }
+  .opt.sw { width: 50px; min-width: 50px; height: 50px; border-radius: 50%; }
+  .opt.on { border-color: #ff5fa8; box-shadow: 0 0 0 3px #ffc2df; }
+  #actions { display: flex; gap: 12px; margin-top: 12px; }
+  .big {
+    font-family: inherit; font-size: 1.25rem; border: none; border-radius: 26px; padding: 12px 20px; cursor: pointer;
+    color: #fff; background: #ff5fa8; box-shadow: 0 5px 0 #c23b7c;
+  }
+  .big.gold { background: #e7a800; box-shadow: 0 5px 0 #a87a00; }
+  .big:active { transform: translateY(4px); box-shadow: 0 1px 0 #c23b7c; }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>👗 Dress Up Party 👑</h1>
+<div id="stage">
+  <img class="cheer" src="../art/rumi.png" alt="Rumi">
+  <svg id="doll" viewBox="0 0 200 340" width="230" height="391"></svg>
+  <img class="cheer" src="../art/mira.png" alt="Mira">
+</div>
+<div id="say">Pick her clothes! 💖</div>
+<div id="tabs"></div>
+<div id="panel"></div>
+<div id="actions">
+  <button class="big gold" id="surprise">🎲 Surprise!</button>
+  <button class="big" id="show">✨ Show time!</button>
+</div>
+
+<script>
+const COLORS = {
+  pink: '#ff6fb5', black: '#2b2b2b', gold: '#f2c230', purple: '#9b5de5',
+  blue: '#4aa8ff', red: '#ef4444', green: '#3cb371', white: '#fafafa'
+};
+const HAIR = { black: '#222', brown: '#7a4a24', golden: '#f2c230', purple: '#9b5de5', pink: '#ff7fbf', red: '#d9472b' };
+const SKIN = ['#ffe0c7', '#f5c9a0', '#d9a066', '#a8693d', '#6e4223'];
+
+const TABS = [
+  { key: 'hair', icon: '💇‍♀️', name: 'Hair', rows: [
+    { label: 'Style', field: 'hairStyle', opts: [['long','🧜‍♀️','Long'], ['bob','💁‍♀️','Short'], ['buns','🍡','Buns'], ['pony','🐴','Pony']] },
+    { label: 'Colour', field: 'hairColor', swatch: HAIR },
+    { label: 'Skin', field: 'skin', swatch: Object.fromEntries(SKIN.map((c, i) => [i, c])) },
+  ]},
+  { key: 'dress', icon: '👗', name: 'Dress', rows: [
+    { label: 'Style', field: 'dress', opts: [['gown','👸','Gown'], ['party','💃','Party'], ['skirt','👚','Top + skirt'], ['suit','🦸‍♀️','Super suit']] },
+    { label: 'Colour', field: 'dressColor', swatch: COLORS },
+  ]},
+  { key: 'shoes', icon: '👠', name: 'Shoes', rows: [
+    { label: 'Style', field: 'shoes', opts: [['flats','🩰','Flats'], ['boots','👢','Boots'], ['sneakers','👟','Sneakers']] },
+    { label: 'Colour', field: 'shoeColor', swatch: COLORS },
+  ]},
+  { key: 'extras', icon: '👑', name: 'Extras', rows: [
+    { label: 'Tap to put on or take off', field: 'extras', multi: true, opts: [
+      ['crown','👑','Crown'], ['bow','🎀','Bow'], ['flower','🌸','Flower'], ['glasses','🕶️','Glasses'],
+      ['necklace','📿','Necklace'], ['wings','🧚','Wings'], ['wand','⭐','Wand'], ['bag','👜','Bag']] },
+  ]},
+];
+
+const DEFAULT = { hairStyle: 'long', hairColor: 'black', skin: '1', dress: 'gown', dressColor: 'pink',
+  shoes: 'flats', shoeColor: 'black', extras: ['crown'] };
+let look;
+try { look = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem('dressUpLook') || '{}')); } catch (e) { look = { ...DEFAULT }; }
+let tab = 'dress';
+
+function darker(hex, f = 0.75) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+  return `rgb(${r},${g},${b})`;
+}
+
+function draw() {
+  const skin = SKIN[+look.skin] || SKIN[1];
+  const hair = HAIR[look.hairColor] || HAIR.black;
+  const dc = COLORS[look.dressColor] || COLORS.pink, dl = darker(dc);
+  const sc = COLORS[look.shoeColor] || COLORS.black, sl = darker(sc);
+  const has = x => look.extras.includes(x);
+  const line = 'stroke="rgba(0,0,0,.22)" stroke-width="2"';
+  let s = '';
+
+  if (has('wings')) s += `<ellipse cx="62" cy="140" rx="34" ry="46" fill="#bfe6ff" opacity=".8" transform="rotate(-25 62 140)"/>
+    <ellipse cx="138" cy="140" rx="34" ry="46" fill="#bfe6ff" opacity=".8" transform="rotate(25 138 140)"/>
+    <ellipse cx="70" cy="192" rx="20" ry="28" fill="#ffd6f0" opacity=".8" transform="rotate(20 70 192)"/>
+    <ellipse cx="130" cy="192" rx="20" ry="28" fill="#ffd6f0" opacity=".8" transform="rotate(-20 130 192)"/>`;
+
+  // hair behind
+  if (look.hairStyle === 'long') s += `<path d="M66 70 Q64 28 100 30 Q136 28 134 70 L142 178 Q100 190 58 178 Z" fill="${hair}"/>`;
+  if (look.hairStyle === 'bob') s += `<path d="M63 72 Q62 28 100 30 Q138 28 137 72 L138 108 Q100 116 62 108 Z" fill="${hair}"/>`;
+  if (look.hairStyle === 'buns') s += `<circle cx="70" cy="40" r="17" fill="${hair}"/><circle cx="130" cy="40" r="17" fill="${hair}"/>`;
+  if (look.hairStyle === 'pony') s += `<path d="M124 48 Q172 54 156 150 Q150 120 128 78 Z" fill="${hair}"/>`;
+
+  // legs, arms, body
+  s += `<rect x="85" y="200" width="12" height="118" rx="6" fill="${skin}"/><rect x="103" y="200" width="12" height="118" rx="6" fill="${skin}"/>`;
+  s += `<path d="M80 120 L58 200" stroke="${skin}" stroke-width="12" stroke-linecap="round"/><path d="M120 120 L142 200" stroke="${skin}" stroke-width="12" stroke-linecap="round"/>`;
+  s += `<rect x="92" y="94" width="16" height="20" fill="${skin}"/><path d="M78 114 L122 114 L118 210 L82 210 Z" fill="${skin}"/>`;
+
+  // shoes
+  if (look.shoes === 'flats') s += `<ellipse cx="89" cy="320" rx="11" ry="6" fill="${sc}" ${line}/><ellipse cx="111" cy="320" rx="11" ry="6" fill="${sc}" ${line}/>`;
+  if (look.shoes === 'boots') s += `<path d="M83 280 L99 280 L99 326 L76 326 Q76 316 83 314 Z" fill="${sc}" ${line}/><path d="M101 280 L117 280 L117 314 Q124 316 124 326 L101 326 Z" fill="${sc}" ${line}/>`;
+  if (look.shoes === 'sneakers') s += `<path d="M78 326 Q78 312 90 312 Q100 312 100 326 Z" fill="${sc}" ${line}/><rect x="77" y="323" width="24" height="5" rx="2" fill="#fff" ${line}/>
+    <path d="M100 326 Q100 312 110 312 Q122 312 122 326 Z" fill="${sc}" ${line}/><rect x="99" y="323" width="24" height="5" rx="2" fill="#fff" ${line}/>`;
+
+  // clothes
+  const bodice = `<path d="M78 112 L122 112 L118 172 L82 172 Z" fill="${dc}" ${line}/>`;
+  if (look.dress === 'gown') s += `<path d="M84 166 L116 166 L162 302 Q100 318 38 302 Z" fill="${dc}" ${line}/>
+    <path d="M100 170 L100 306" stroke="${dl}" stroke-width="2" opacity=".5"/><path d="M90 170 L66 300 M110 170 L134 300" stroke="${dl}" stroke-width="2" opacity=".4"/>
+    ${bodice}<circle cx="78" cy="118" r="10" fill="${dc}" ${line}/><circle cx="122" cy="118" r="10" fill="${dc}" ${line}/>
+    <path d="M82 172 Q100 180 118 172" stroke="${dl}" stroke-width="4" fill="none"/>`;
+  if (look.dress === 'party') s += `<path d="M84 166 L116 166 L144 236 Q100 250 56 236 Z" fill="${dc}" ${line}/>
+    <path d="M60 232 Q100 248 140 232" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+    ${bodice}<text x="100" y="148" font-size="14" text-anchor="middle" fill="#fff">✦</text>`;
+  if (look.dress === 'skirt') s += `<path d="M84 176 L116 176 L136 238 Q100 248 64 238 Z" fill="#fff" ${line}/>
+    <g fill="${dc}"><circle cx="88" cy="196" r="4"/><circle cx="108" cy="192" r="4"/><circle cx="78" cy="222" r="4"/><circle cx="98" cy="216" r="4"/><circle cx="120" cy="214" r="4"/><circle cx="110" cy="234" r="4"/><circle cx="88" cy="236" r="4"/></g>
+    <path d="M78 112 L122 112 L119 180 L81 180 Z" fill="${dc}" ${line}/><path d="M72 116 L80 112 L84 132 L70 134 Z M128 116 L120 112 L116 132 L130 134 Z" fill="${dc}" ${line}/>`;
+  if (look.dress === 'suit') s += `<path d="M84 166 L99 166 L98 312 L84 312 Z" fill="${dc}" ${line}/><path d="M101 166 L116 166 L116 312 L102 312 Z" fill="${dc}" ${line}/>
+    ${bodice}<path d="M80 172 L120 172 L120 182 L80 182 Z" fill="#f2c230" ${line}/>
+    <path d="M100 128 L105 140 L118 140 L108 148 L112 160 L100 152 L88 160 L92 148 L82 140 L95 140 Z" fill="#fff"/>
+    <path d="M80 114 Q60 200 52 280 L72 270 Q78 190 92 118 Z" fill="${dl}" opacity=".85"/>`;
+
+  // head
+  s += `<circle cx="100" cy="68" r="32" fill="${skin}"/>`;
+  s += `<circle cx="88" cy="68" r="4" fill="#222"/><circle cx="112" cy="68" r="4" fill="#222"/>
+    <circle cx="89.5" cy="66.5" r="1.4" fill="#fff"/><circle cx="113.5" cy="66.5" r="1.4" fill="#fff"/>
+    <path d="M84 60 L80 57 M116 60 L120 57" stroke="#222" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="80" cy="80" r="6" fill="#ff9cc8" opacity=".6"/><circle cx="120" cy="80" r="6" fill="#ff9cc8" opacity=".6"/>
+    <path d="M90 82 Q100 92 110 82" stroke="#c23b7c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  // hair front
+  if (look.hairStyle === 'buns') s += `<path d="M68 66 Q66 32 100 34 Q134 32 132 66 Q120 46 100 48 Q82 46 68 66 Z" fill="${hair}"/>`;
+  else s += `<path d="M66 70 Q64 30 100 32 Q136 30 134 70 Q126 48 110 46 Q102 56 88 50 Q74 52 66 70 Z" fill="${hair}"/>`;
+
+  // extras
+  if (has('glasses')) s += `<rect x="78" y="61" width="19" height="13" rx="5" fill="#222"/><rect x="103" y="61" width="19" height="13" rx="5" fill="#222"/><path d="M97 66 L103 66" stroke="#222" stroke-width="3"/>`;
+  if (has('necklace')) s += `<g fill="#fff" stroke="#ddd">${[0,1,2,3,4,5,6].map(i => { const a = Math.PI * (0.15 + i * 0.7 / 6); return `<circle cx="${100 - Math.cos(a) * 16}" cy="${108 + Math.sin(a) * 10}" r="3"/>`; }).join('')}</g>`;
+  if (has('crown')) s += `<path d="M78 40 L82 16 L92 30 L100 10 L108 30 L118 16 L122 40 Z" fill="#f2c230" stroke="#a87a00" stroke-width="2"/>
+    <circle cx="100" cy="30" r="4" fill="#ff5fa8"/><circle cx="87" cy="34" r="3" fill="#4aa8ff"/><circle cx="113" cy="34" r="3" fill="#9b5de5"/>`;
+  if (has('bow')) s += `<path d="M128 40 L114 30 L116 52 Z M128 40 L142 30 L140 52 Z" fill="#ff3d9a" stroke="#c23b7c" stroke-width="2"/><circle cx="128" cy="41" r="5" fill="#c23b7c"/>`;
+  if (has('flower')) s += `<g transform="translate(70 44)">${[0,72,144,216,288].map(a => `<circle cx="${Math.cos(a * Math.PI / 180) * 7}" cy="${Math.sin(a * Math.PI / 180) * 7}" r="6" fill="#ffb3d9"/>`).join('')}<circle r="5" fill="#f2c230"/></g>`;
+  if (has('wand')) s += `<path d="M142 200 L166 140" stroke="#c9a0ff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M168 122 L172 134 L184 134 L174 141 L178 153 L168 146 L158 153 L162 141 L152 134 L164 134 Z" fill="#f2c230" stroke="#a87a00" stroke-width="1.5"/>`;
+  if (has('bag')) s += `<path d="M48 206 Q58 186 68 206" stroke="#7a4a24" stroke-width="3" fill="none"/><rect x="42" y="204" width="32" height="24" rx="6" fill="#ff5fa8" stroke="#c23b7c" stroke-width="2"/>`;
+  // hands on top
+  s += `<circle cx="58" cy="201" r="7" fill="${skin}"/><circle cx="142" cy="201" r="7" fill="${skin}"/>`;
+
+  document.getElementById('doll').innerHTML = s;
+  localStorage.setItem('dressUpLook', JSON.stringify(look));
+}
+
+function buildTabs() {
+  const box = document.getElementById('tabs');
+  box.innerHTML = '';
+  TABS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (t.key === tab ? ' on' : '');
+    b.innerHTML = `<span>${t.icon}</span>${t.name}`;
+    b.onclick = () => { tab = t.key; blip(520); buildTabs(); buildPanel(); };
+    box.appendChild(b);
+  });
+}
+
+function buildPanel() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = '';
+  const t = TABS.find(x => x.key === tab);
+  t.rows.forEach(r => {
+    const lbl = document.createElement('div');
+    lbl.className = 'rowlbl'; lbl.textContent = r.label;
+    const row = document.createElement('div');
+    row.className = 'row';
+    const items = r.swatch ? Object.entries(r.swatch) : r.opts;
+    items.forEach(it => {
+      const b = document.createElement('button');
+      const val = it[0];
+      const on = r.multi ? look.extras.includes(val) : String(look[r.field]) === String(val);
+      b.className = 'opt' + (r.swatch ? ' sw' : '') + (on ? ' on' : '');
+      if (r.swatch) { b.style.background = it[1]; b.setAttribute('aria-label', val); }
+      else b.innerHTML = `<span class="em">${it[1]}</span>${it[2]}`;
+      b.dataset.field = r.field; b.dataset.val = val;
+      b.onclick = () => {
+        if (r.multi) {
+          look.extras = on ? look.extras.filter(x => x !== val) : [...look.extras, val];
+        } else look[r.field] = val;
+        blip(660 + Math.random() * 300);
+        draw(); buildPanel();
+      };
+      row.appendChild(b);
+    });
+    panel.appendChild(lbl); panel.appendChild(row);
+  });
+}
+
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function note(f, t, d = 0.18, type = 'triangle', v = 0.18) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+  o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.02);
+}
+function blip(f) { try { note(f, 0, 0.12, 'sine', 0.15); } catch (e) {} }
+function fanfare() { try { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.13, i === 5 ? 0.5 : 0.2)); } catch (e) {} }
+
+const PRAISE = ['So pretty! 💖', 'What a star! 🌟', 'I love those colours! 🎨', 'Fancy! 👑', 'Ready for the party! 🎉', 'Wow, so stylish! ✨'];
+function show() {
+  fanfare();
+  const d = document.getElementById('doll');
+  d.classList.remove('spin'); void d.offsetWidth; d.classList.add('spin');
+  document.querySelectorAll('.cheer').forEach(c => { c.classList.remove('jump'); void c.offsetWidth; c.classList.add('jump'); });
+  document.getElementById('say').textContent = 'Rumi and Mira say: ' + PRAISE[Math.floor(Math.random() * PRAISE.length)];
+  for (let i = 0; i < 24; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = ['✨', '💖', '⭐', '🌸', '👑'][i % 5];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDuration = 1.8 + Math.random() * 1.8 + 's';
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4500);
+  }
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function surprise() {
+  look.hairStyle = pick(['long', 'bob', 'buns', 'pony']);
+  look.hairColor = pick(Object.keys(HAIR));
+  look.dress = pick(['gown', 'party', 'skirt', 'suit']);
+  look.dressColor = pick(Object.keys(COLORS));
+  look.shoes = pick(['flats', 'boots', 'sneakers']);
+  look.shoeColor = pick(Object.keys(COLORS));
+  const all = ['crown', 'bow', 'flower', 'glasses', 'necklace', 'wings', 'wand', 'bag'];
+  look.extras = all.filter(() => Math.random() < 0.3);
+  try { [784, 988, 1175].forEach((f, i) => note(f, i * 0.07, 0.12, 'sine', 0.14)); } catch (e) {}
+  document.getElementById('say').textContent = 'Ta-da! A surprise look! 🎲';
+  draw(); buildPanel();
+}
+
+document.getElementById('show').onclick = show;
+document.getElementById('surprise').onclick = surprise;
+buildTabs(); buildPanel(); draw();
+</script>
+</body>
+</html>
