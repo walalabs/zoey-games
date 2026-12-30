@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cube Puzzle</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#eef4ff, #fdf0f5);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; color: #2a2a3a;
+  }
+  h1 { margin: 4px 0 4px; font-size: 1.8rem; color: #b8336f; }
+  #info { font-size: 1.05rem; color: #556; margin-bottom: 4px; }
+  #view { width: 280px; height: 250px; perspective: 900px; display: flex; align-items: center; justify-content: center; }
+  #cube { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-26deg) rotateY(-36deg); }
+  .st {
+    position: absolute; width: 54px; height: 54px; left: -27px; top: -27px;
+    border: 3.5px solid #141414; border-radius: 9px; backface-visibility: hidden;
+    background-image: linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.08));
+  }
+  #cube.spin { animation: celebrate 1.6s ease-in-out; }
+  @keyframes celebrate { to { transform: rotateX(-26deg) rotateY(324deg); } }
+  #msg { font-size: 1.25rem; min-height: 1.5em; color: #b8336f; margin: 2px 0 6px; }
+  #pad { display: grid; grid-template-columns: 50px repeat(3, 50px) 50px; grid-template-rows: 46px repeat(3, 50px) 46px; gap: 5px; justify-content: center; }
+  .ar {
+    font-family: inherit; font-size: 1.4rem; border: none; border-radius: 14px; cursor: pointer;
+    background: #5a6bd8; color: #fff; box-shadow: 0 4px 0 #3a479c; padding: 0;
+  }
+  .ar.turn { background: #e8508f; box-shadow: 0 4px 0 #a82a62; font-size: 1.6rem; }
+  .ar:active { transform: translateY(3px); box-shadow: 0 1px 0 #3a479c; }
+  .cell { border: 3px solid #141414; border-radius: 9px; }
+  #whole { margin-top: 12px; background: #fff; border-radius: 18px; padding: 8px 12px; box-shadow: 0 3px 0 #d8d8ee; }
+  #whole div { font-size: .95rem; color: #667; margin-bottom: 6px; }
+  #whole .ar { width: 54px; height: 44px; margin: 0 3px; background: #2fa52f; box-shadow: 0 4px 0 #1d6e1d; }
+  #tools { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  .big {
+    font-family: inherit; font-size: 1.1rem; font-weight: 600; border: none; border-radius: 22px; padding: 11px 16px; cursor: pointer;
+    color: #fff; background: #d39b12; box-shadow: 0 5px 0 #946b00;
+  }
+  .big.grey { background: #8a8a99; box-shadow: 0 5px 0 #5c5c6a; }
+  .big:active { transform: translateY(4px); box-shadow: none; }
+  #cheers { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 14px; }
+  .cheer { height: 80px; border-radius: 10px; background: #fff; box-shadow: 0 0 8px rgba(255,95,168,.6); transform-origin: 50% 100%; }
+  .cheer.jump { animation: cheerjump .35s 4; }
+  @keyframes cheerjump { 50% { transform: translateY(-22px) rotate(-6deg); } }
+  #levels {
+    position: fixed; inset: 0; background: rgba(255,255,255,.95); display: flex; z-index: 5;
+    flex-direction: column; align-items: center; justify-content: center; padding: 14px;
+  }
+  #levels h2 { font-size: 2rem; color: #b8336f; margin: 8px; }
+  .lvl {
+    font-family: inherit; font-size: 1.3rem; font-weight: 700; width: min(80vw, 300px); padding: 14px; margin: 7px; border: none; border-radius: 24px;
+    color: #fff; cursor: pointer;
+  }
+  .lvl small { display: block; font-size: .95rem; font-weight: 500; }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>🧩 Cube Puzzle</h1>
+<div id="info">Make every side one colour!</div>
+<div id="view"><div id="cube"></div></div>
+<div id="msg"></div>
+<div id="pad"></div>
+<div id="whole">
+  <div>Turn the whole cube to see the other sides</div>
+  <button class="ar" data-w="L">&#9664;&#xFE0E;</button><button class="ar" data-w="U">▲</button><button class="ar" data-w="D">▼</button><button class="ar" data-w="R">&#9654;&#xFE0E;</button>
+</div>
+<div id="tools">
+  <button class="big" id="help">💡 Help me</button>
+  <button class="big grey" id="newgame">🔀 New puzzle</button>
+</div>
+<div id="cheers">
+  <img class="cheer" src="../art/rumi.png" alt="Rumi">
+  <span id="moves" style="font-size:1rem;color:#b8336f">Moves: 0</span>
+  <img class="cheer" src="../art/mira.png" alt="Mira">
+</div>
+
+<div id="levels">
+  <div style="font-size:4rem">🧩</div>
+  <h2>How mixed up?</h2>
+  <button class="lvl" data-n="2" style="background:#2fa52f;box-shadow:0 5px 0 #1d6e1d">🌼 Easy<small>mixed up 2 turns</small></button>
+  <button class="lvl" data-n="4" style="background:#ffb02e;box-shadow:0 5px 0 #c47f00">⛰️ Medium<small>mixed up 4 turns</small></button>
+  <button class="lvl" data-n="7" style="background:#e8508f;box-shadow:0 5px 0 #a82a62">🚀 Hard<small>mixed up 7 turns</small></button>
+  <button class="lvl" data-n="25" style="background:#5a6bd8;box-shadow:0 5px 0 #3a479c">🏆 Super hard<small>all mixed up, like a real cube</small></button>
+</div>
+
+<script>
+// Colours from Nadia's own cube photos.
+const COL = { U: '#f5f5f5', D: '#ffd500', F: '#009b48', B: '#0046ad', R: '#c8102e', L: '#ff5800' };
+const S = 54;
+
+// A sticker: p = its little cube's spot (-1..1 each), n = which way it faces, c = colour.
+let stickers = [];
+function solvedCube() {
+  const out = [];
+  const faces = [['U', [0, 1, 0]], ['D', [0, -1, 0]], ['F', [0, 0, 1]], ['B', [0, 0, -1]], ['R', [1, 0, 0]], ['L', [-1, 0, 0]]];
+  for (const [f, n] of faces) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const p = n.map(v => v);
+    const free = [0, 1, 2].filter(i => n[i] === 0);
+    p[free[0]] = a; p[free[1]] = b;
+    out.push({ p, n: n.slice(), c: COL[f] });
+  }
+  return out;
+}
+
+// Turn a vector a quarter turn about axis (0=x,1=y,2=z); dir +1 or -1 (right-hand rule, y up).
+function rot(v, axis, dir) {
+  let [x, y, z] = v;
+  const times = dir > 0 ? 1 : 3;
+  for (let i = 0; i < times; i++) {
+    if (axis === 0) [y, z] = [-z, y];
+    else if (axis === 1) [x, z] = [z, -x];
+    else [x, y] = [-y, x];
+  }
+  return [x, y, z];
+}
+
+const ORIENT = { '0,0,1': '', '0,0,-1': 'rotateY(180deg)', '1,0,0': 'rotateY(90deg)', '-1,0,0': 'rotateY(-90deg)', '0,1,0': 'rotateX(90deg)', '0,-1,0': 'rotateX(-90deg)' };
+function place(st, ang = [0, 0, 0]) {
+  const [x, y, z] = st.p, [nx, ny, nz] = st.n;
+  const tx = x * S + nx * S / 2, ty = -(y * S + ny * S / 2), tz = z * S + nz * S / 2;
+  return `rotateX(${ang[0]}deg) rotateY(${ang[1]}deg) rotateZ(${ang[2]}deg) translate3d(${tx}px, ${ty}px, ${tz}px) ${ORIENT[st.n.join(',')]}`;
+}
+
+const cubeEl = document.getElementById('cube');
+function render() {
+  if (cubeEl.children.length !== stickers.length) {
+    cubeEl.innerHTML = '';
+    stickers.forEach(() => { const d = document.createElement('div'); d.className = 'st'; cubeEl.appendChild(d); });
+  }
+  stickers.forEach((st, i) => {
+    const d = cubeEl.children[i];
+    d.style.transition = 'none';
+    d.style.background = st.c;
+    d.style.transform = place(st);
+  });
+  renderPad();
+}
+
+// Move = { axis, layers: [values], dir }
+let busy = false, history = [], moves = 0, won = false;
+function apply(m) {
+  stickers.forEach(st => {
+    if (m.layers.includes(st.p[m.axis])) { st.p = rot(st.p, m.axis, m.dir); st.n = rot(st.n, m.axis, m.dir); }
+  });
+}
+function animate(m, done) {
+  busy = true;
+  // CSS turns: rotateX(t) is our x-turn by -t, rotateY(t) is y-turn by +t, rotateZ(t) is z-turn by -t.
+  const deg = 90 * m.dir;
+  const ang = [0, 0, 0];
+  ang[m.axis] = m.axis === 1 ? deg : -deg;
+  stickers.forEach((st, i) => {
+    if (!m.layers.includes(st.p[m.axis])) return;
+    const d = cubeEl.children[i];
+    d.style.transition = 'transform .28s ease-in-out';
+    d.style.transform = place(st, ang);
+  });
+  setTimeout(() => { apply(m); render(); busy = false; done && done(); }, 300);
+}
+
+function doMove(m, record = true) {
+  if (busy || won) return;
+  click();
+  animate(m, () => {
+    if (record) { history.push(m); moves++; document.getElementById('moves').textContent = 'Moves: ' + moves; }
+    check();
+  });
+}
+
+function isSolved() {
+  const seen = {};
+  for (const st of stickers) {
+    const k = st.n.join(',');
+    if (seen[k] && seen[k] !== st.c) return false;
+    seen[k] = st.c;
+  }
+  return true;
+}
+
+function check() {
+  if (!isSolved()) { document.getElementById('msg').textContent = ''; return; }
+  won = true;
+  document.getElementById('msg').textContent = `You solved it in ${moves} moves! 🎉`;
+  fanfare();
+  cubeEl.classList.remove('spin'); void cubeEl.offsetWidth; cubeEl.classList.add('spin');
+  document.querySelectorAll('.cheer').forEach(c => { c.classList.remove('jump'); void c.offsetWidth; c.classList.add('jump'); });
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = ['🟥', '🟧', '🟨', '🟩', '🟦', '⬜'][i % 6];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDuration = 2 + Math.random() * 2 + 's';
+    c.style.animationDelay = Math.random() * 1 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+// ---------- the control pad: the front side, with arrows around it ----------
+const MOVES = {
+  rowL: r => ({ axis: 1, layers: [1 - r], dir: -1 }), rowR: r => ({ axis: 1, layers: [1 - r], dir: 1 }),
+  colU: c => ({ axis: 0, layers: [c - 1], dir: -1 }), colD: c => ({ axis: 0, layers: [c - 1], dir: 1 }),
+  cw: () => ({ axis: 2, layers: [1], dir: -1 }), ccw: () => ({ axis: 2, layers: [1], dir: 1 }),
+};
+const WHOLE = { L: { axis: 1, layers: [-1, 0, 1], dir: -1 }, R: { axis: 1, layers: [-1, 0, 1], dir: 1 },
+  U: { axis: 0, layers: [-1, 0, 1], dir: -1 }, D: { axis: 0, layers: [-1, 0, 1], dir: 1 } };
+
+const pad = document.getElementById('pad');
+const cells = [];
+function btn(txt, m, cls = '') {
+  const b = document.createElement('button');
+  b.className = 'ar ' + cls; b.textContent = txt;
+  b.onclick = () => doMove(m);
+  return b;
+}
+function buildPad() {
+  pad.appendChild(btn('↺', MOVES.ccw(), 'turn'));
+  for (let c = 0; c < 3; c++) pad.appendChild(btn('▲', MOVES.colU(c)));
+  pad.appendChild(btn('↻', MOVES.cw(), 'turn'));
+  for (let r = 0; r < 3; r++) {
+    pad.appendChild(btn('◀\uFE0E', MOVES.rowL(r)));
+    for (let c = 0; c < 3; c++) { const d = document.createElement('div'); d.className = 'cell'; pad.appendChild(d); cells.push(d); }
+    pad.appendChild(btn('▶\uFE0E', MOVES.rowR(r)));
+  }
+  pad.appendChild(document.createElement('span'));
+  for (let c = 0; c < 3; c++) pad.appendChild(btn('▼', MOVES.colD(c)));
+  pad.appendChild(document.createElement('span'));
+}
+function renderPad() {
+  stickers.forEach(st => {
+    if (st.n[2] !== 1) return;
+    const col = st.p[0] + 1, row = 1 - st.p[1];
+    cells[row * 3 + col].style.background = st.c;
+  });
+}
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'triangle', v = 0.16) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function click() { tone(1200, 0, 0.05, 'square', 0.05); tone(800, 0.05, 0.05, 'square', 0.04); }
+function fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.14, i === 5 ? 0.6 : 0.22)); }
+
+// ---------- game ----------
+const rnd = n => Math.floor(Math.random() * n);
+function scramble(n) {
+  let last = null;
+  for (let i = 0; i < n; i++) {
+    let m;
+    do {
+      const axis = rnd(3), layer = n <= 7 ? [-1, 1][rnd(2)] : [-1, 0, 1][rnd(3)];
+      m = { axis, layers: [layer], dir: rnd(2) ? 1 : -1 };
+    } while (last && last.axis === m.axis && last.layers[0] === m.layers[0]);
+    apply(m); history.push(m); last = m;
+  }
+  if (isSolved()) scramble(1);
+}
+function start(n) {
+  stickers = solvedCube(); history = []; moves = 0; won = false;
+  scramble(n);
+  document.getElementById('moves').textContent = 'Moves: 0';
+  document.getElementById('msg').textContent = n <= 2 ? 'Only 2 turns away! You can do it! 💪' : 'Good luck! 🍀';
+  document.getElementById('levels').style.display = 'none';
+  cubeEl.classList.remove('spin');
+  render();
+}
+document.querySelectorAll('.lvl').forEach(b => b.onclick = () => start(+b.dataset.n));
+document.querySelectorAll('#whole .ar').forEach(b => b.onclick = () => doMove(WHOLE[b.dataset.w]));
+document.getElementById('help').onclick = () => {
+  if (busy || won || !history.length) return;
+  const m = history.pop();
+  const back = { axis: m.axis, layers: m.layers, dir: -m.dir };
+  document.getElementById('msg').textContent = 'Here is one turn to help! 💡';
+  doMove(back, false);
+  moves++; document.getElementById('moves').textContent = 'Moves: ' + moves;
+};
+document.getElementById('newgame').onclick = () => { document.getElementById('levels').style.display = 'flex'; };
+buildPad();
+stickers = solvedCube(); render();
+</script>
+</body>
+</html>
