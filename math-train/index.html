@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Math Train</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#e6f4ff, #fdf0f5);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; color: #3a2a3a;
+  }
+  h1 { margin: 4px 0 8px; font-size: 1.8rem; color: #b8336f; }
+  #trip { width: min(96vw, 460px); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  #line { position: relative; flex: 1; height: 26px; }
+  #line .rail { position: absolute; left: 0; right: 0; top: 12px; height: 4px; background: #9aa; border-radius: 2px; }
+  #line .dot { position: absolute; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 2px solid #9aa; }
+  #line .dot.done { background: #2fa52f; border-color: #1d6e1d; }
+  #mini { position: absolute; top: -4px; font-size: 1.5rem; margin-left: -14px; transition: left 1.6s ease-in-out; transform: scaleX(-1); }
+  #flag { font-size: 1.5rem; }
+  #view { position: relative; width: min(96vw, 460px); height: 240px; overflow: hidden; border-radius: 20px; box-shadow: 0 8px 20px rgba(60,80,120,.25); background: linear-gradient(#7fbfea, #d8eefb); }
+  #world { position: absolute; left: 0; top: 0; height: 240px; transition: transform 1.6s ease-in-out; }
+  #train { position: absolute; left: 6px; bottom: 26px; width: 300px; height: 120px; }
+  #train.bump { animation: bump .2s linear 8; }
+  @keyframes bump { 50% { transform: translateY(-2px); } }
+  .wheel { transform-box: fill-box; transform-origin: center; }
+  .spin .wheel { animation: spin .4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .puff { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.9); pointer-events: none; animation: puff 1.6s ease-out forwards; }
+  @keyframes puff { to { transform: translate(-60px, -70px) scale(2.6); opacity: 0; } }
+  #card { margin-top: 12px; background: #fff; border-radius: 22px; padding: 12px 14px; width: min(96vw, 460px); box-shadow: 0 4px 0 #cfe0ee; }
+  #q { font-size: 2.6rem; font-weight: 700; color: #2a4a7a; margin: 4px 0 10px; letter-spacing: 1px; }
+  #answers { display: flex; gap: 12px; justify-content: center; }
+  .ans {
+    font-family: inherit; font-size: 2rem; font-weight: 700; width: 92px; height: 78px; border: none; border-radius: 20px;
+    background: #ffb02e; color: #fff; box-shadow: 0 6px 0 #c47f00; cursor: pointer;
+  }
+  .ans:active { transform: translateY(5px); box-shadow: 0 1px 0 #c47f00; }
+  .ans.wrong { background: #ccc; box-shadow: 0 6px 0 #999; }
+  .ans.right { background: #2fa52f; box-shadow: 0 6px 0 #1d6e1d; }
+  #msg { font-size: 1.3rem; min-height: 1.6em; margin: 10px 0 2px; color: #b8336f; }
+  #levels, #win {
+    position: fixed; inset: 0; background: rgba(255,255,255,.95); display: flex; z-index: 5;
+    flex-direction: column; align-items: center; justify-content: center; padding: 14px;
+  }
+  #win { display: none; }
+  #levels h2, #win h2 { font-size: 2rem; color: #b8336f; margin: 8px; }
+  .lvl {
+    font-family: inherit; font-size: 1.3rem; font-weight: 700; width: min(80vw, 300px); padding: 14px; margin: 7px; border: none; border-radius: 24px;
+    color: #fff; cursor: pointer;
+  }
+  .lvl small { display: block; font-size: .95rem; font-weight: 500; opacity: .95; }
+  .lvl:active { transform: translateY(4px); }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>🚂 Math Train</h1>
+<div id="trip"><div id="line"><div class="rail"></div><span id="mini">🚂</span></div><span id="flag">🏁</span></div>
+<div id="view">
+  <svg id="world" xmlns="http://www.w3.org/2000/svg"></svg>
+  <svg id="train" viewBox="0 0 300 120"></svg>
+</div>
+<div id="card">
+  <div id="q">?</div>
+  <div id="answers"></div>
+  <div id="msg">Answer to make the train go! 🚂</div>
+</div>
+
+<div id="levels">
+  <div style="font-size:4rem">🚂</div>
+  <h2>All aboard!</h2>
+  <p style="font-size:1.1rem;margin:4px 0 10px">Ellie, Rumi and Mira are riding. Pick your trip:</p>
+  <button class="lvl" data-l="0" style="background:#2fa52f;box-shadow:0 5px 0 #1d6e1d">🌼 Easy<small>adding up to 10</small></button>
+  <button class="lvl" data-l="1" style="background:#ffb02e;box-shadow:0 5px 0 #c47f00">⛰️ Medium<small>adding and taking away up to 20</small></button>
+  <button class="lvl" data-l="2" style="background:#e8508f;box-shadow:0 5px 0 #a82a62">🚀 Hard<small>up to 50, and times tables</small></button>
+</div>
+<div id="win">
+  <div style="font-size:5rem">🚉</div>
+  <h2>You made it to the station!</h2>
+  <div id="stars" style="font-size:2.6rem"></div>
+  <p id="winText" style="font-size:1.2rem"></p>
+  <button class="lvl" id="again" style="background:#2fa52f;box-shadow:0 5px 0 #1d6e1d">🔁 Ride again</button>
+</div>
+
+<script>
+const STOPS = 10, STEP = 300;
+let level = 0, pos = 0, firstTry = 0, tries = 0, cur = null, busy = false;
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'triangle', v = 0.16) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(v, a.currentTime + t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function whistle() { tone(740, 0, 0.35, 'sine', 0.14); tone(880, 0, 0.35, 'sine', 0.1); tone(740, 0.42, 0.55, 'sine', 0.14); tone(880, 0.42, 0.55, 'sine', 0.1); }
+function chug() {
+  try {
+    const a = audio();
+    for (let i = 0; i < 8; i++) {
+      const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 0.09, a.sampleRate), d = b.getChannelData(0);
+      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length);
+      const g = a.createGain(), f = a.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.12;
+      n.buffer = b; n.connect(f); f.connect(g); g.connect(a.destination); n.start(a.currentTime + i * 0.2);
+    }
+  } catch (e) {}
+}
+function oops() { tone(300, 0, 0.25, 'sine', 0.12); tone(250, 0.15, 0.3, 'sine', 0.12); }
+function fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.14, i === 5 ? 0.6 : 0.22)); }
+
+// ---------- the world: a long strip of countryside ----------
+function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function buildWorld() {
+  const W = STEP * (STOPS + 2), r = rnd(7);
+  let s = `<defs><linearGradient id="hill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7cc36a"/><stop offset="1" stop-color="#4f9a45"/></linearGradient>
+    <linearGradient id="far" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a9b7cc"/><stop offset="1" stop-color="#8d9bb2"/></linearGradient></defs>`;
+  // far mountains
+  let m = 'M0 150';
+  for (let x = 0; x <= W; x += 120) m += ` L${x + 60} ${60 + r() * 50} L${x + 120} 150`;
+  s += `<path d="${m} L${W} 240 L0 240 Z" fill="url(#far)"/>`;
+  for (let x = 0; x <= W; x += 120) { /* snow caps drawn as small triangles near peaks */ }
+  // clouds
+  for (let x = 40; x < W; x += 170 + r() * 120) s += `<g opacity=".95" transform="translate(${x} ${20 + r() * 40})"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#fff"/><ellipse cx="18" cy="-6" rx="18" ry="11" fill="#fff"/><ellipse cx="-16" cy="-4" rx="14" ry="9" fill="#fff"/></g>`;
+  // near hills
+  let h = 'M0 170';
+  for (let x = 0; x <= W; x += 160) h += ` Q${x + 80} ${135 + r() * 25} ${x + 160} 170`;
+  s += `<path d="${h} L${W} 240 L0 240 Z" fill="url(#hill)"/>`;
+  // stuff on the hills
+  for (let x = 20; x < W; x += 50 + r() * 70) {
+    const k = r(), y = 168 + r() * 8;
+    if (k < 0.45) s += `<g transform="translate(${x} ${y})"><rect x="-2.5" y="-14" width="5" height="16" fill="#7a4a24"/><circle cx="0" cy="-22" r="12" fill="#3f8f3a"/><circle cx="-6" cy="-17" r="8" fill="#4ea548"/><circle cx="6" cy="-26" r="6" fill="#5cb455" opacity=".8"/></g>`;
+    else if (k < 0.65) s += `<g transform="translate(${x} ${y})"><path d="M0 -36 L12 0 L-12 0 Z" fill="#2f7a3a"/><path d="M0 -44 L9 -18 L-9 -18 Z" fill="#3a8c45"/><rect x="-2" y="0" width="4" height="4" fill="#7a4a24"/></g>`;
+    else if (k < 0.78) { const col = ['#f6e7c8', '#ffd6e0', '#d8ecff'][Math.floor(r() * 3)];
+      s += `<g transform="translate(${x} ${y - 2})"><rect x="-14" y="-20" width="28" height="22" fill="${col}" stroke="#b89" stroke-width=".6"/><path d="M-18 -18 L0 -34 L18 -18 Z" fill="#b5452a"/><rect x="-9" y="-14" width="7" height="7" fill="#7fbfea"/><rect x="3" y="-10" width="6" height="12" fill="#7a4a24"/></g>`; }
+    else if (k < 0.9) s += `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="-6" rx="10" ry="6" fill="#fff" stroke="#ccc" stroke-width=".5"/><circle cx="-10" cy="-9" r="3.5" fill="#fff" stroke="#ccc" stroke-width=".5"/><circle cx="-11" cy="-9.5" r=".8" fill="#222"/><path d="M-6 -1 L-6 3 M5 -1 L5 3" stroke="#555" stroke-width="1.5"/></g>`;
+    else s += [0, 1, 2].map(i => `<circle cx="${x + i * 6}" cy="${y + 4 - i % 2 * 3}" r="2.2" fill="${['#ff6fb5', '#f2c230', '#fff'][i]}"/>`).join('');
+  }
+  // ground and track
+  s += `<rect x="0" y="198" width="${W}" height="42" fill="#b49a76"/><rect x="0" y="196" width="${W}" height="4" fill="#8f7a5c"/>`;
+  for (let x = 0; x < W; x += 16) s += `<rect x="${x}" y="206" width="9" height="12" rx="1" fill="#6b4a2e"/>`;
+  s += `<rect x="0" y="207" width="${W}" height="3" fill="#8b929c"/><rect x="0" y="214" width="${W}" height="3" fill="#8b929c"/>`;
+  // station signs at each stop, and the big station at the end
+  for (let i = 1; i <= STOPS; i++) {
+    const x = i * STEP + 250;
+    if (i < STOPS) s += `<g transform="translate(${x} 196)"><rect x="-1.5" y="-40" width="3" height="40" fill="#555"/><rect x="-14" y="-52" width="28" height="16" rx="3" fill="#fff" stroke="#2a4a7a" stroke-width="2"/><text x="0" y="-40" font-size="11" font-weight="700" text-anchor="middle" fill="#2a4a7a" font-family="sans-serif">${i}</text></g>`;
+  }
+  const sx = STOPS * STEP + 170;
+  s += `<g transform="translate(${sx} 196)"><rect x="0" y="-70" width="150" height="70" fill="#f6e7c8" stroke="#a88" stroke-width="1"/><path d="M-10 -66 L75 -102 L160 -66 Z" fill="#b5452a"/>
+    <rect x="58" y="-92" width="34" height="16" rx="3" fill="#fff"/><text x="75" y="-80" font-size="11" text-anchor="middle" font-weight="700" fill="#b8336f" font-family="sans-serif">STATION</text>
+    <rect x="14" y="-54" width="20" height="20" fill="#7fbfea"/><rect x="116" y="-54" width="20" height="20" fill="#7fbfea"/><rect x="62" y="-50" width="26" height="50" fill="#7a4a24"/>
+    <circle cx="75" cy="-60" r="7" fill="#fff" stroke="#555"/><path d="M75 -60 L75 -65 M75 -60 L79 -60" stroke="#333"/>
+    ${[0, 1, 2, 3, 4].map(i => `<path d="M${10 + i * 32} -70 l6 -10 l6 10" fill="${['#ff6fb5', '#f2c230', '#9b5de5', '#4aa8ff', '#2fa52f'][i]}"/>`).join('')}</g>`;
+  const w = document.getElementById('world');
+  w.setAttribute('width', W); w.setAttribute('height', 240); w.setAttribute('viewBox', `0 0 ${W} 240`);
+  w.innerHTML = s;
+}
+
+// ---------- the train ----------
+function wheel(cx, r) {
+  return `<g class="wheel"><circle cx="${cx}" cy="102" r="${r}" fill="#2a2a2e" stroke="#c9a227" stroke-width="2"/><circle cx="${cx}" cy="102" r="${r * 0.3}" fill="#c9a227"/>
+    <path d="M${cx - r * .8} 102 L${cx + r * .8} 102 M${cx} ${102 - r * .8} L${cx} ${102 + r * .8}" stroke="#c9a227" stroke-width="1.5"/></g>`;
+}
+function car(x, color, inside) {
+  return `<g transform="translate(${x} 0)"><rect x="0" y="40" width="84" height="56" rx="6" fill="${color}" stroke="rgba(0,0,0,.25)"/>
+    <rect x="-3" y="34" width="90" height="9" rx="4" fill="#3a3a44"/><rect x="0" y="86" width="84" height="6" fill="rgba(0,0,0,.15)"/>
+    <rect x="12" y="50" width="60" height="30" rx="5" fill="#dff1fb" stroke="#fff" stroke-width="2"/>${inside}
+    ${wheel(18, 9)}${wheel(66, 9)}</g>`;
+}
+function buildTrain() {
+  const engine = `<g transform="translate(188 0)">
+      <rect x="0" y="30" width="46" height="66" rx="5" fill="#c8102e" stroke="rgba(0,0,0,.25)"/><rect x="-4" y="24" width="54" height="9" rx="4" fill="#26262b"/>
+      <rect x="8" y="40" width="30" height="24" rx="4" fill="#dff1fb" stroke="#fff" stroke-width="2"/>
+      <path d="M46 56 L94 56 Q104 56 104 66 L104 96 L46 96 Z" fill="#26262b"/><rect x="46" y="52" width="58" height="8" rx="4" fill="#c9a227"/>
+      <rect x="70" y="30" width="14" height="24" fill="#26262b"/><rect x="66" y="26" width="22" height="7" rx="3" fill="#3a3a44"/>
+      <circle cx="98" cy="70" r="6" fill="#fff6a8" stroke="#c9a227" stroke-width="2"/><path d="M100 96 L112 104 L100 104 Z" fill="#c9a227"/>
+      <circle cx="58" cy="46" r="5" fill="#c9a227"/>
+      <svg x="11" y="40" width="24" height="24" viewBox="0 0 100 100">
+        <path d="M18 58 Q14 20 50 16 Q86 20 82 58 L82 80 Q74 70 72 52 L28 52 Q26 70 18 80 Z" fill="#2b1b2e"/>
+        <circle cx="50" cy="54" r="27" fill="#f6c9a3"/>
+        <path d="M23 50 Q30 26 50 26 Q70 26 77 50 Q66 36 50 38 Q34 36 23 50 Z" fill="#2b1b2e"/>
+        <g transform="translate(70 26) rotate(20)"><path d="M0 0 L-12 -8 L-12 8 Z" fill="#ff5fa8"/><path d="M0 0 L12 -8 L12 8 Z" fill="#ff5fa8"/><circle r="4" fill="#ff8fc2"/></g>
+        <ellipse cx="40" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/><ellipse cx="60" cy="54" rx="4.5" ry="5.5" fill="#2b1b2e"/>
+        <circle cx="33" cy="63" r="4" fill="#ff9fbf" opacity=".7"/><circle cx="67" cy="63" r="4" fill="#ff9fbf" opacity=".7"/>
+        <path d="M40 64 Q50 75 60 64 Q50 69 40 64 Z" fill="#c23b5c"/>
+      </svg>
+      ${wheel(16, 10)}${wheel(54, 13)}${wheel(88, 13)}
+      <path d="M16 102 L88 102" stroke="#999" stroke-width="3"/></g>`;
+  const ellie = `<text x="42" y="76" font-size="24" text-anchor="middle">🐘</text>`;
+  const rumi = `<image href="../art/rumi.png" x="18" y="46" width="22" height="34" preserveAspectRatio="xMidYMax meet"/><image href="../art/mira.png" x="46" y="46" width="22" height="34" preserveAspectRatio="xMidYMax meet"/>`;
+  document.getElementById('train').innerHTML =
+    `<path d="M88 92 L100 92 M184 92 L194 92" stroke="#555" stroke-width="4"/>`
+    + car(4, '#f472b6', rumi) + car(98, '#8b5cf6', ellie) + engine;
+}
+
+// ---------- questions ----------
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function makeQuestion() {
+  let a, b, op, ans;
+  if (level === 0) { a = rand(1, 9); b = rand(1, 10 - a); op = '+'; ans = a + b; }
+  else if (level === 1) {
+    if (Math.random() < 0.5) { a = rand(5, 15); b = rand(1, 20 - a); op = '+'; ans = a + b; }
+    else { a = rand(6, 20); b = rand(1, a - 1); op = '−'; ans = a - b; }
+  } else {
+    const k = Math.random();
+    if (k < 0.35) { a = rand(10, 40); b = rand(2, 50 - a); op = '+'; ans = a + b; }
+    else if (k < 0.7) { a = rand(15, 50); b = rand(2, a - 2); op = '−'; ans = a - b; }
+    else { a = rand(2, 5); b = rand(1, 10); if (Math.random() < 0.5) [a, b] = [b, a]; op = '×'; ans = a * b; }
+  }
+  const opts = new Set([ans]);
+  while (opts.size < 3) { const w = ans + rand(-4, 4); if (w >= 0 && w !== ans) opts.add(w); }
+  return { text: `${a} ${op} ${b}`, ans, opts: [...opts].sort(() => Math.random() - 0.5) };
+}
+
+function showQuestion() {
+  cur = makeQuestion(); tries = 0;
+  document.getElementById('q').textContent = cur.text + ' = ?';
+  const box = document.getElementById('answers');
+  box.innerHTML = '';
+  cur.opts.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'ans'; b.textContent = v;
+    b.onclick = () => answer(b, v);
+    box.appendChild(b);
+  });
+}
+
+const YAY = ['Choo choo! 🚂', 'Great job! ⭐', 'Yes! Off we go! 💨', 'You got it! 🎉', 'Super smart! 🧠', 'All aboard! 🚃'];
+function answer(btn, v) {
+  if (busy) return;
+  if (v !== cur.ans) {
+    tries++; btn.classList.add('wrong'); btn.disabled = true; oops();
+    document.getElementById('msg').textContent = 'Almost! Try again 💪';
+    return;
+  }
+  if (tries === 0) firstTry++;
+  btn.classList.add('right'); busy = true;
+  document.getElementById('q').textContent = cur.text + ' = ' + cur.ans;
+  document.getElementById('msg').textContent = YAY[Math.floor(Math.random() * YAY.length)];
+  move();
+}
+
+function puffs() {
+  const view = document.getElementById('view'), tr = document.getElementById('train');
+  const scale = tr.getBoundingClientRect().width / 300;
+  for (let i = 0; i < 5; i++) setTimeout(() => {
+    const p = document.createElement('div');
+    p.className = 'puff';
+    p.style.left = (6 + (188 + 77) * scale - 11) + 'px';
+    p.style.top = (240 - 26 - 120 * scale + 20 * scale - 14) + 'px';
+    view.appendChild(p);
+    setTimeout(() => p.remove(), 1700);
+  }, i * 300);
+}
+
+function move() {
+  pos++;
+  whistle(); chug(); puffs();
+  const tr = document.getElementById('train');
+  tr.classList.add('spin', 'bump');
+  document.getElementById('world').style.transform = `translateX(${-pos * STEP}px)`;
+  updateTrip();
+  setTimeout(() => {
+    tr.classList.remove('spin', 'bump');
+    busy = false;
+    if (pos >= STOPS) finish();
+    else { showQuestion(); document.getElementById('msg').textContent = `Stop ${pos}! ${STOPS - pos} more to the station.`; }
+  }, 1700);
+}
+
+function updateTrip() {
+  const line = document.getElementById('line');
+  line.querySelectorAll('.dot').forEach(d => d.remove());
+  for (let i = 1; i <= STOPS; i++) {
+    const d = document.createElement('span');
+    d.className = 'dot' + (i <= pos ? ' done' : '');
+    d.style.left = (i / STOPS * 100) + '%';
+    line.appendChild(d);
+  }
+  document.getElementById('mini').style.left = (pos / STOPS * 100) + '%';
+}
+
+function finish() {
+  fanfare();
+  const stars = firstTry >= 9 ? 3 : firstTry >= 6 ? 2 : 1;
+  document.getElementById('stars').textContent = '⭐'.repeat(stars);
+  document.getElementById('winText').textContent = `You got ${firstTry} of ${STOPS} right on the first try! Ellie, Rumi and Mira say thank you for the ride!`;
+  setTimeout(() => { document.getElementById('win').style.display = 'flex'; }, 600);
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = ['🎉', '⭐', '🚂', '💖', '✨'][i % 5];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDuration = 2 + Math.random() * 2 + 's';
+    c.style.animationDelay = Math.random() * 1.2 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+function start(l) {
+  level = l; pos = 0; firstTry = 0; busy = false;
+  const w = document.getElementById('world');
+  w.style.transition = 'none'; w.style.transform = 'translateX(0)'; void w.getBoundingClientRect(); w.style.transition = '';
+  document.getElementById('mini').style.transition = 'none'; updateTrip(); void document.body.offsetWidth; document.getElementById('mini').style.transition = '';
+  document.getElementById('levels').style.display = 'none';
+  document.getElementById('win').style.display = 'none';
+  document.getElementById('msg').textContent = 'Answer to make the train go! 🚂';
+  whistle();
+  showQuestion();
+}
+
+document.querySelectorAll('.lvl[data-l]').forEach(b => b.onclick = () => start(+b.dataset.l));
+document.getElementById('again').onclick = () => { document.getElementById('win').style.display = 'none'; document.getElementById('levels').style.display = 'flex'; };
+buildWorld(); buildTrain(); updateTrip();
+</script>
+</body>
+</html>
