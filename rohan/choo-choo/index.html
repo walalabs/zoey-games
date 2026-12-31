@@ -24,7 +24,7 @@
   @keyframes bump { 50% { transform: translateY(-3px); } }
   .puff { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.95); pointer-events: none; animation: puff 1.4s ease-out forwards; }
   @keyframes puff { to { transform: translate(-30px, -60px) scale(2.4); opacity: 0; } }
-  #bear { position: absolute; right: 6px; bottom: 60px; width: 120px; height: 130px; transform: translateY(230px); transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+  #bear { position: absolute; right: 8px; bottom: 112px; width: 92px; height: 100px; transform: translateY(260px); transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
   #bear.up { transform: translateY(0); }
   #bear .arm { transform-box: fill-box; transform-origin: 20% 90%; }
   #bear.up .arm { animation: wave .5s ease-in-out infinite alternate; }
@@ -34,7 +34,7 @@
     box-shadow: 0 4px 10px rgba(0,0,0,.2); transform: scale(0); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1) .3s; transform-origin: 100% 100%;
   }
   #hello.up { transform: scale(1); }
-  .friend { position: absolute; bottom: 58px; height: 64px; border-radius: 8px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); transform-origin: 50% 100%; }
+  .friend { position: absolute; bottom: 112px; height: 54px; border-radius: 8px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); transform-origin: 50% 100%; }
   .friend.jump { animation: jump .35s 4; }
   @keyframes jump { 50% { transform: translateY(-18px) rotate(-6deg); } }
   #pad { display: flex; gap: 22px; margin-top: 18px; }
@@ -79,9 +79,9 @@
     <g font-size="16"><text x="230" y="230">🌼</text><text x="90" y="232">🌷</text><text x="380" y="228">🌼</text></g>
   </svg>
   <img class="friend" src="../../art/rumi.png" alt="Rumi" style="left:6px">
-  <img class="friend" src="../../art/mira.png" alt="Mira" style="left:52px">
+  <img class="friend" src="../../art/mira.png" alt="Mira" style="left:46px">
   <div id="bear">
-    <svg viewBox="0 0 120 130" width="120" height="130">
+    <svg viewBox="0 0 120 130" style="width:100%;height:100%">
       <ellipse cx="60" cy="104" rx="34" ry="28" fill="#9c6b3f"/><ellipse cx="60" cy="108" rx="20" ry="17" fill="#d9b48a"/>
       <circle cx="30" cy="30" r="13" fill="#9c6b3f"/><circle cx="90" cy="30" r="13" fill="#9c6b3f"/>
       <circle cx="30" cy="30" r="7" fill="#d9b48a"/><circle cx="90" cy="30" r="7" fill="#d9b48a"/>
@@ -126,7 +126,9 @@ const view = document.getElementById('view'), train = document.getElementById('t
 
 function layout() {
   const w = view.clientWidth;
-  const start = 100, end = w - 150 - 110;
+  const tw = Math.min(150, w * 0.32);
+  train.style.width = tw + 'px'; train.style.height = (tw * 74 / 150) + 'px';
+  const start = 8, end = w - tw - 8;
   train.style.left = (start + (end - start) * pos / STEPS) + 'px';
 }
 
@@ -169,7 +171,7 @@ function puff() {
   const r = train.getBoundingClientRect(), v = view.getBoundingClientRect();
   const p = document.createElement('div');
   p.className = 'puff';
-  p.style.left = (r.left - v.left + 108) + 'px';
+  p.style.left = (r.left - v.left + r.width * 0.78 - 9) + 'px';
   p.style.top = (r.top - v.top + 4) + 'px';
   view.appendChild(p);
   setTimeout(() => p.remove(), 1500);
