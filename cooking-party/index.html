@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cooking Party</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#fff4e6, #fdeef4);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; color: #3a2a2a;
+  }
+  h1 { margin: 4px 0 8px; font-size: 1.8rem; color: #c2410c; }
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+  .screen.on { display: flex; }
+  .ask { font-size: 1.3rem; margin: 6px 0 12px; color: #7c2d12; font-weight: 600; }
+  .friends { display: flex; gap: 18px; }
+  .friend {
+    font-family: inherit; font-size: 1.2rem; font-weight: 700; background: #fff; border: 4px solid #fde2c8; border-radius: 22px;
+    padding: 10px 14px; cursor: pointer; color: #7c2d12; box-shadow: 0 5px 0 #f3c9a4;
+  }
+  .friend img { display: block; height: 150px; margin: 0 auto 6px; }
+  .friend:active { transform: translateY(4px); box-shadow: none; }
+  .cuisines { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 10px; width: min(94vw, 420px); }
+  .cuisine {
+    font-family: inherit; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 18px; padding: 10px 6px; cursor: pointer;
+    background: #fff; color: #3a2a2a; box-shadow: 0 4px 0 #f3c9a4;
+  }
+  .cuisine .em { font-size: 2rem; display: block; }
+  .cuisine:active { transform: translateY(3px); box-shadow: none; }
+  #scene { width: min(96vw, 440px); border-radius: 22px; overflow: hidden; position: relative; box-shadow: 0 8px 20px rgba(120,60,20,.25); }
+  #scene svg { display: block; width: 100%; height: auto; }
+  #guest { position: absolute; left: 50%; top: 10px; height: 46%; transform: translateX(-50%); border-radius: 12px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.8); transform-origin: 50% 100%; }
+  #guest.chomp { animation: chomp .25s ease-in-out 8; }
+  @keyframes chomp { 50% { transform: translateX(-50%) scale(1.05, .95) translateY(4px); } }
+  #guest.happy { animation: happy .4s ease-in-out 4; }
+  @keyframes happy { 50% { transform: translateX(-50%) translateY(-16px) rotate(-4deg); } }
+  .food { position: absolute; transform: translate(-50%, -50%); line-height: 1; filter: drop-shadow(0 4px 3px rgba(0,0,0,.3)); transition: transform .25s, opacity .4s; pointer-events: none; }
+  .food.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 0% { transform: translate(-50%, -50%) scale(.2); } 70% { transform: translate(-50%, -50%) scale(1.2); } }
+  .food.eaten { opacity: 0; transform: translate(-50%, -90%) scale(.3); }
+  #bubble {
+    position: absolute; right: 8px; top: 12px; max-width: 42%; background: #fff; border-radius: 16px; padding: 8px 10px; font-size: 1rem; font-weight: 700;
+    color: #c2410c; box-shadow: 0 3px 8px rgba(0,0,0,.2); display: none;
+  }
+  #bubble small { display: block; font-weight: 500; color: #776; font-size: .8rem; }
+  .heart { position: absolute; font-size: 1.6rem; pointer-events: none; animation: rise 1.6s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-120px) scale(1.4); opacity: 0; } }
+  #menu { width: min(96vw, 440px); margin-top: 10px; }
+  .course { background: #fff; border-radius: 18px; padding: 6px 8px 8px; margin-bottom: 8px; box-shadow: 0 3px 0 #f3c9a4; }
+  .course .lbl { font-size: .95rem; font-weight: 700; color: #9a3412; margin-bottom: 4px; }
+  .opts { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .opt {
+    font-family: inherit; font-size: .78rem; width: 78px; padding: 4px 2px; border-radius: 14px; border: 3px solid #f2e6da; background: #fffaf5; cursor: pointer; color: #3a2a2a;
+  }
+  .opt .em { font-size: 1.9rem; display: block; line-height: 1.2; }
+  .opt.on { border-color: #ea580c; background: #fff1e6; box-shadow: 0 0 0 3px #fed7aa; }
+  #actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+  .big {
+    font-family: inherit; font-size: 1.15rem; font-weight: 700; border: none; border-radius: 24px; padding: 12px 18px; cursor: pointer;
+    color: #fff; background: #ea580c; box-shadow: 0 5px 0 #9a3412;
+  }
+  .big.green { background: #2fa52f; box-shadow: 0 5px 0 #1d6e1d; }
+  .big.grey { background: #8a8a99; box-shadow: 0 5px 0 #5c5c6a; }
+  .big:active { transform: translateY(4px); box-shadow: none; }
+  .big:disabled { opacity: .5; }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>👩‍🍳 Cooking Party</h1>
+
+<div class="screen on" id="pickFriend">
+  <div class="ask">Who are you cooking for?</div>
+  <div class="friends">
+    <button class="friend" data-f="rumi"><img src="../art/rumi.png" alt="Rumi">Rumi</button>
+    <button class="friend" data-f="mira"><img src="../art/mira.png" alt="Mira">Mira</button>
+  </div>
+</div>
+
+<div class="screen" id="pickCuisine">
+  <div class="ask" id="cuisineAsk">What kind of food?</div>
+  <div class="cuisines" id="cuisines"></div>
+</div>
+
+<div class="screen" id="kitchen">
+  <div id="scene">
+    <svg id="table" viewBox="0 0 440 320"></svg>
+    <img id="guest" alt="">
+    <div id="bubble"></div>
+  </div>
+  <div id="menu"></div>
+  <div id="actions">
+    <button class="big green" id="serve">🍽️ Serve!</button>
+    <button class="big grey" id="other">🌍 Other food</button>
+    <button class="big grey" id="swap">🔄 Other friend</button>
+  </div>
+</div>
+
+<script>
+const CUISINES = {
+  italian: { name: 'Italian', em: '🇮🇹', cloth: ['#c8102e', '#ffffff'], wall: ['#fff4d6', '#f6dfae'],
+    hello: ['Buon appetito!', 'means "enjoy your meal!"'], yum: ['Delizioso!', 'means "delicious!"'],
+    main: [['🍕', 'Pizza'], ['🍝', 'Spaghetti'], ['🧆', 'Meatballs']],
+    side: [['🥗', 'Salad'], ['🥖', 'Garlic bread'], ['🫒', 'Olives']],
+    drink: [['🍋', 'Lemonade'], ['🧃', 'Juice'], ['🥛', 'Milk']],
+    dessert: [['🍨', 'Gelato'], ['🍰', 'Tiramisu'], ['🍓', 'Strawberries']] },
+  japanese: { name: 'Japanese', em: '🇯🇵', cloth: ['#1e3a6e', '#e8eefc'], wall: ['#fdf1f4', '#f6d6df'],
+    hello: ['Itadakimasu!', 'said before eating'], yum: ['Oishii!', 'means "tasty!"'],
+    main: [['🍣', 'Sushi'], ['🍜', 'Ramen'], ['🍱', 'Bento box']],
+    side: [['🍙', 'Rice ball'], ['🥟', 'Gyoza'], ['🍤', 'Tempura'], ['🫛', 'Edamame']],
+    drink: [['🍵', 'Green tea'], ['🥛', 'Milk'], ['🧃', 'Juice']],
+    dessert: [['🍡', 'Dango'], ['🍧', 'Shaved ice'], ['🍑', 'Peach']] },
+  mexican: { name: 'Mexican', em: '🇲🇽', cloth: ['#e85d04', '#ffd166'], wall: ['#e9f7ef', '#bde5cc'],
+    hello: ['¡Buen provecho!', 'means "enjoy your meal!"'], yum: ['¡Qué rico!', 'means "so yummy!"'],
+    main: [['🌮', 'Tacos'], ['🌯', 'Burrito'], ['🫓', 'Quesadilla']],
+    side: [['🥑', 'Guacamole'], ['🌽', 'Corn'], ['🫘', 'Beans'], ['🍚', 'Rice']],
+    drink: [['🍉', 'Watermelon water'], ['🥛', 'Horchata'], ['🍋', 'Limeade']],
+    dessert: [['🍮', 'Flan'], ['🍩', 'Churros'], ['🥭', 'Mango']] },
+  indian: { name: 'Indian', em: '🇮🇳', cloth: ['#f59e0b', '#16a34a'], wall: ['#fff1e0', '#fbd5a8'],
+    hello: ['Enjoy your meal!', ''], yum: ['Bahut swaadisht!', 'means "very tasty!" in Hindi'],
+    main: [['🍛', 'Curry'], ['🍚', 'Biryani'], ['🍢', 'Tikka']],
+    side: [['🫓', 'Naan'], ['🥟', 'Samosa'], ['🥗', 'Raita salad']],
+    drink: [['🥭', 'Mango lassi'], ['🍵', 'Chai'], ['🥥', 'Coconut water']],
+    dessert: [['🍨', 'Kulfi'], ['🍬', 'Gulab jamun'], ['🍌', 'Banana']] },
+  swiss: { name: 'Swiss', em: '🇨🇭', cloth: ['#e1251b', '#ffffff'], wall: ['#eaf4fc', '#c9e2f5'],
+    hello: ['En Guete!', 'means "enjoy your meal!"'], yum: ['Mmm, fein!', 'means "mmm, yummy!"'],
+    main: [['🫕', 'Cheese fondue'], ['🥔', 'Rösti'], ['🧀', 'Raclette']],
+    side: [['🥖', 'Bread'], ['🥒', 'Pickles'], ['🥗', 'Salad']],
+    drink: [['☕', 'Hot chocolate'], ['🥛', 'Milk'], ['🍎', 'Apple juice']],
+    dessert: [['🍫', 'Chocolate'], ['🍰', 'Carrot cake'], ['🍐', 'Pear']] },
+  chinese: { name: 'Chinese', em: '🇨🇳', cloth: ['#b91c1c', '#facc15'], wall: ['#fff5f5', '#fbd0d0'],
+    hello: ['Màn màn chī!', 'means "enjoy your food!"'], yum: ['Hǎo chī!', 'means "yummy!"'],
+    main: [['🥟', 'Dumplings'], ['🍜', 'Noodles'], ['🥡', 'Fried rice']],
+    side: [['🥬', 'Bok choy'], ['🥚', 'Tea egg'], ['🌯', 'Spring roll']],
+    drink: [['🍵', 'Jasmine tea'], ['🧋', 'Bubble tea'], ['🧃', 'Juice']],
+    dessert: [['🥮', 'Mooncake'], ['🥠', 'Fortune cookie'], ['🍊', 'Orange']] },
+  korean: { name: 'Korean', em: '🇰🇷', cloth: ['#cd2e3a', '#ffffff'], wall: ['#eef3ff', '#cfdcf7'],
+    hello: ['Jal meokgesseumnida!', 'said before eating'], yum: ['Masisseoyo!', 'means "it\'s delicious!"'],
+    main: [['🍲', 'Bibimbap'], ['🍖', 'Bulgogi'], ['🍜', 'Japchae noodles']],
+    side: [['🥬', 'Kimchi'], ['🍙', 'Kimbap'], ['🥟', 'Mandu']],
+    drink: [['🍌', 'Banana milk'], ['🍵', 'Barley tea'], ['🧃', 'Juice']],
+    dessert: [['🍧', 'Bingsu'], ['🐟', 'Fish bread'], ['🍓', 'Strawberries']] },
+  filipino: { name: 'Filipino', em: '🇵🇭', cloth: ['#0038a8', '#fcd116'], wall: ['#fff8e1', '#fbe3a0'],
+    hello: ['Kain tayo!', 'means "let\'s eat!"'], yum: ['Ang sarap!', 'means "so delicious!"'],
+    main: [['🍗', 'Chicken adobo'], ['🍜', 'Pancit'], ['🍢', 'BBQ skewers']],
+    side: [['🍚', 'Garlic rice'], ['🌯', 'Lumpia'], ['🥚', 'Fried egg']],
+    drink: [['🥭', 'Mango shake'], ['🥥', 'Buko juice'], ['🍋', 'Calamansi juice']],
+    dessert: [['🍧', 'Halo-halo'], ['🍮', 'Leche flan'], ['🍌', 'Turon']] },
+  american: { name: 'American', em: '🇺🇸', cloth: ['#1d4ed8', '#ffffff'], wall: ['#fef9e7', '#f6e3a8'],
+    hello: ['Dig in!', ''], yum: ['Yummy!', ''],
+    main: [['🍔', 'Burger'], ['🌭', 'Hot dog'], ['🍗', 'Chicken']],
+    side: [['🍟', 'Fries'], ['🌽', 'Corn'], ['🥗', 'Salad']],
+    drink: [['🥤', 'Soda'], ['🥛', 'Milkshake'], ['🧃', 'Juice']],
+    dessert: [['🥧', 'Apple pie'], ['🍩', 'Donut'], ['🍪', 'Cookie']] },
+  french: { name: 'French', em: '🇫🇷', cloth: ['#1e40af', '#ffffff'], wall: ['#f6f0ff', '#e2d4fb'],
+    hello: ['Bon appétit!', 'means "enjoy your meal!"'], yum: ['Délicieux!', 'means "delicious!"'],
+    main: [['🥞', 'Crêpes'], ['🍳', 'Omelette'], ['🥐', 'Croissant']],
+    side: [['🥖', 'Baguette'], ['🧀', 'Cheese'], ['🥗', 'Salad']],
+    drink: [['🧃', 'Apple juice'], ['🥛', 'Milk'], ['☕', 'Hot chocolate']],
+    dessert: [['🍮', 'Crème brûlée'], ['🧁', 'Cupcake'], ['🍇', 'Grapes']] },
+};
+const COURSES = [['main', 'Main dish'], ['side', 'Side'], ['drink', 'Drink'], ['dessert', 'Dessert']];
+// where each course sits on the table (percent of the scene)
+const SPOTS = { main: [50, 74, 64], side: [21, 76, 44], drink: [83, 64, 40], dessert: [79, 88, 38] };
+
+let friend = 'rumi', cuisine = 'italian', meal = {}, eating = false;
+const NAMES = { rumi: 'Rumi', mira: 'Mira' };
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'triangle', v = 0.15) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function plop() { tone(520, 0, 0.08, 'sine', 0.2); tone(780, 0.06, 0.1, 'sine', 0.15); }
+function munch(t) {
+  try {
+    const a = audio();
+    for (let i = 0; i < 3; i++) {
+      const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 0.07, a.sampleRate), d = b.getChannelData(0);
+      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length);
+      const g = a.createGain(), f = a.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 1400; g.gain.value = 0.35;
+      n.buffer = b; n.connect(f); f.connect(g); g.connect(a.destination); n.start(a.currentTime + t + i * 0.14);
+    }
+  } catch (e) {}
+}
+function yumTune() { [659, 784, 988, 1319].forEach((f, i) => tone(f, i * 0.12, 0.25)); }
+
+// ---------- table scene ----------
+function drawTable() {
+  const c = CUISINES[cuisine];
+  const [c1, c2] = c.cloth, [w1, w2] = c.wall;
+  let checks = '';
+  for (let x = 0; x < 440; x += 40) for (let y = 0; y < 160; y += 40) if (((x + y) / 40) % 2 === 0) checks += `<rect x="${x}" y="${y}" width="40" height="40" fill="${c1}" opacity=".85"/>`;
+  document.getElementById('table').innerHTML = `
+    <defs><linearGradient id="wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient>
+      <radialGradient id="plate" cx=".5" cy=".45" r=".6"><stop offset=".55" stop-color="#ffffff"/><stop offset=".8" stop-color="#eef0f3"/><stop offset="1" stop-color="#cfd4da"/></radialGradient>
+      <pattern id="cloth" width="440" height="160" patternUnits="userSpaceOnUse"><rect width="440" height="160" fill="${c2}"/>${checks}</pattern></defs>
+    <rect width="440" height="320" fill="url(#wall)"/>
+    <rect x="30" y="26" width="86" height="64" rx="6" fill="#bfe3f7" stroke="#fff" stroke-width="6"/><path d="M73 26 L73 90 M30 58 L116 58" stroke="#fff" stroke-width="4"/>
+    <text x="370" y="64" font-size="34" text-anchor="middle">${c.em}</text>
+    <path d="M0 170 L440 170 L440 320 L0 320 Z" fill="url(#cloth)"/>
+    <path d="M0 170 L440 170" stroke="rgba(0,0,0,.15)" stroke-width="3"/>
+    <ellipse cx="220" cy="238" rx="96" ry="34" fill="rgba(0,0,0,.12)"/><ellipse cx="220" cy="232" rx="96" ry="34" fill="url(#plate)" stroke="#cfd4da"/>
+    <ellipse cx="220" cy="232" rx="66" ry="22" fill="none" stroke="#e3e7ec" stroke-width="2"/>
+    <ellipse cx="92" cy="246" rx="52" ry="20" fill="rgba(0,0,0,.12)"/><ellipse cx="92" cy="242" rx="52" ry="20" fill="url(#plate)" stroke="#cfd4da"/>
+    <ellipse cx="348" cy="286" rx="48" ry="17" fill="rgba(0,0,0,.12)"/><ellipse cx="348" cy="282" rx="48" ry="17" fill="url(#plate)" stroke="#cfd4da"/>
+    <path d="M140 226 L140 266 M136 226 L136 238 M144 226 L144 238 M136 238 Q140 244 144 238" stroke="#a8adb5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M300 226 L300 266 M300 226 Q308 236 300 246" stroke="#a8adb5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="365" cy="226" rx="26" ry="8" fill="rgba(0,0,0,.1)"/>`;
+}
+
+function placeFood() {
+  const scene = document.getElementById('scene');
+  scene.querySelectorAll('.food').forEach(f => f.remove());
+  COURSES.forEach(([k]) => {
+    if (!meal[k]) return;
+    const [x, y, size] = SPOTS[k];
+    const d = document.createElement('div');
+    d.className = 'food'; d.dataset.k = k;
+    d.textContent = meal[k][0];
+    d.style.left = x + '%'; d.style.top = y + '%';
+    d.style.fontSize = `calc(min(96vw, 440px) * ${size / 440})`;
+    scene.appendChild(d);
+  });
+}
+
+function buildMenu() {
+  const c = CUISINES[cuisine], box = document.getElementById('menu');
+  box.innerHTML = '';
+  COURSES.forEach(([k, label]) => {
+    const course = document.createElement('div');
+    course.className = 'course';
+    course.innerHTML = `<div class="lbl">${label}</div>`;
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    c[k].forEach(item => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (meal[k] && meal[k][1] === item[1] ? ' on' : '');
+      b.innerHTML = `<span class="em">${item[0]}</span>${item[1]}`;
+      b.onclick = () => {
+        if (eating) return;
+        meal[k] = (meal[k] && meal[k][1] === item[1]) ? null : item;
+        plop(); buildMenu(); placeFood();
+        const f = document.querySelector(`.food[data-k="${k}"]`);
+        if (f) f.classList.add('pop');
+        updateServe();
+      };
+      opts.appendChild(b);
+    });
+    course.appendChild(opts);
+    box.appendChild(course);
+  });
+}
+
+function updateServe() { document.getElementById('serve').disabled = !COURSES.some(([k]) => meal[k]); }
+
+function say(main, small) {
+  const b = document.getElementById('bubble');
+  b.innerHTML = main + (small ? `<small>${small}</small>` : '');
+  b.style.display = 'block';
+}
+
+function hearts(n) {
+  const scene = document.getElementById('scene');
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = ['💖', '😋', '⭐', '💕'][i % 4];
+    h.style.left = (30 + Math.random() * 40) + '%'; h.style.top = '40%';
+    scene.appendChild(h);
+    setTimeout(() => h.remove(), 1700);
+  }, i * 180);
+}
+
+function serve() {
+  if (eating) return;
+  const c = CUISINES[cuisine];
+  const items = COURSES.map(([k]) => k).filter(k => meal[k]);
+  if (!items.length) return;
+  eating = true;
+  document.getElementById('scene').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelectorAll('#actions button').forEach(b => b.disabled = true);
+  say(c.hello[0], c.hello[1]);
+  const g = document.getElementById('guest');
+  setTimeout(() => {
+    g.classList.remove('happy'); void g.offsetWidth; g.classList.add('chomp');
+    items.forEach((k, i) => setTimeout(() => {
+      munch(0);
+      const f = document.querySelector(`.food[data-k="${k}"]`);
+      if (f) f.classList.add('eaten');
+    }, i * 600));
+    setTimeout(() => {
+      g.classList.remove('chomp'); void g.offsetWidth; g.classList.add('happy');
+      yumTune(); hearts(10);
+      const names = items.map(k => meal[k][1].toLowerCase());
+      const fav = names[Math.floor(Math.random() * names.length)];
+      say(c.yum[0], (c.yum[1] ? c.yum[1] + '. ' : '') + `${NAMES[friend]} loved the ${fav}! Thank you, chef!`);
+      setTimeout(() => {
+        eating = false; meal = {};
+        document.querySelectorAll('#actions button').forEach(b => b.disabled = false);
+        buildMenu(); placeFood(); updateServe();
+      }, 2600);
+    }, items.length * 600 + 500);
+  }, 1300);
+}
+
+function openKitchen() {
+  meal = {};
+  document.getElementById('guest').src = `../art/${friend}.png`;
+  document.getElementById('guest').alt = NAMES[friend];
+  document.getElementById('bubble').style.display = 'none';
+  drawTable(); buildMenu(); placeFood(); updateServe();
+  say(`I'm hungry! What's for dinner? 😋`, '');
+  show('kitchen');
+}
+
+function buildCuisines() {
+  const box = document.getElementById('cuisines');
+  Object.entries(CUISINES).forEach(([k, c]) => {
+    const b = document.createElement('button');
+    b.className = 'cuisine';
+    b.innerHTML = `<span class="em">${c.main[0][0]}</span>${c.em} ${c.name}`;
+    b.onclick = () => { cuisine = k; plop(); openKitchen(); };
+    box.appendChild(b);
+  });
+}
+
+document.querySelectorAll('.friend').forEach(b => b.onclick = () => {
+  friend = b.dataset.f; plop();
+  document.getElementById('cuisineAsk').textContent = `What kind of food for ${NAMES[friend]}?`;
+  show('pickCuisine');
+});
+document.getElementById('serve').onclick = serve;
+document.getElementById('other').onclick = () => { if (!eating) show('pickCuisine'); };
+document.getElementById('swap').onclick = () => { if (!eating) show('pickFriend'); };
+buildCuisines();
+</script>
+</body>
+</html>
