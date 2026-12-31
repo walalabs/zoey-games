@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Choo-Choo for Rohan</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#dff1ff, #fff6e6);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; color: #2a3a4a;
+  }
+  h1 { margin: 4px 0 8px; font-size: 1.8rem; color: #1d6fb8; }
+  #view { position: relative; width: min(96vw, 520px); height: 300px; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 20px rgba(40,80,120,.25); }
+  #bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #train { position: absolute; bottom: 52px; width: 150px; height: 74px; transition: left .35s ease-out; }
+  #train.moving .wheel { animation: spin .35s linear; }
+  .wheel { transform-box: fill-box; transform-origin: center; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #train.bump { animation: bump .18s linear 2; }
+  @keyframes bump { 50% { transform: translateY(-3px); } }
+  .puff { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.95); pointer-events: none; animation: puff 1.4s ease-out forwards; }
+  @keyframes puff { to { transform: translate(-30px, -60px) scale(2.4); opacity: 0; } }
+  #bear { position: absolute; right: 6px; bottom: 60px; width: 120px; height: 130px; transform: translateY(230px); transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+  #bear.up { transform: translateY(0); }
+  #bear .arm { transform-box: fill-box; transform-origin: 20% 90%; }
+  #bear.up .arm { animation: wave .5s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: rotate(-10deg); } to { transform: rotate(25deg); } }
+  #hello {
+    position: absolute; right: 100px; top: 24px; background: #fff; border-radius: 22px; padding: 10px 16px; font-size: 1.6rem; font-weight: 800; color: #b8336f;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2); transform: scale(0); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1) .3s; transform-origin: 100% 100%;
+  }
+  #hello.up { transform: scale(1); }
+  .friend { position: absolute; bottom: 58px; height: 64px; border-radius: 8px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); transform-origin: 50% 100%; }
+  .friend.jump { animation: jump .35s 4; }
+  @keyframes jump { 50% { transform: translateY(-18px) rotate(-6deg); } }
+  #pad { display: flex; gap: 22px; margin-top: 18px; }
+  .go {
+    width: 130px; height: 120px; border: none; border-radius: 30px; font-size: 4rem; color: #fff; cursor: pointer; padding: 0;
+    background: #ff9f1c; box-shadow: 0 8px 0 #c06f00; font-family: inherit;
+  }
+  .go.right { background: #2fa52f; box-shadow: 0 8px 0 #1d6e1d; }
+  .go:active { transform: translateY(6px); box-shadow: 0 2px 0 #555; }
+  #again {
+    display: none; margin-top: 18px; width: 200px; height: 90px; border: none; border-radius: 30px; font-size: 3rem; cursor: pointer;
+    background: #5a6bd8; color: #fff; box-shadow: 0 8px 0 #3a479c;
+  }
+  .confetti { position: fixed; top: -40px; font-size: 2rem; animation: fall linear forwards; pointer-events: none; z-index: 6; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Rohan's games</a>
+<h1>🚂 Choo-Choo for Rohan</h1>
+<div id="view">
+  <svg id="bg" viewBox="0 0 520 300" preserveAspectRatio="xMinYMid slice">
+    <defs><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
+    <rect width="520" height="300" fill="url(#sky)"/>
+    <circle cx="70" cy="56" r="28" fill="#ffe66d"/>
+    <g fill="#fff"><ellipse cx="220" cy="54" rx="34" ry="14"/><ellipse cx="244" cy="44" rx="22" ry="14"/><ellipse cx="380" cy="80" rx="30" ry="12"/><ellipse cx="400" cy="72" rx="18" ry="11"/></g>
+    <path d="M0 210 Q90 150 180 200 Q270 160 360 205 Q440 165 520 200 L520 300 L0 300 Z" fill="#7cc36a"/>
+    <path d="M0 236 L520 236 L520 300 L0 300 Z" fill="#5fae4f"/>
+    <g fill="#6b4a2e">
+      <rect x="10" y="244" width="10" height="12" rx="1"/><rect x="34" y="244" width="10" height="12" rx="1"/><rect x="58" y="244" width="10" height="12" rx="1"/><rect x="82" y="244" width="10" height="12" rx="1"/>
+      <rect x="106" y="244" width="10" height="12" rx="1"/><rect x="130" y="244" width="10" height="12" rx="1"/><rect x="154" y="244" width="10" height="12" rx="1"/><rect x="178" y="244" width="10" height="12" rx="1"/>
+      <rect x="202" y="244" width="10" height="12" rx="1"/><rect x="226" y="244" width="10" height="12" rx="1"/><rect x="250" y="244" width="10" height="12" rx="1"/><rect x="274" y="244" width="10" height="12" rx="1"/>
+      <rect x="298" y="244" width="10" height="12" rx="1"/><rect x="322" y="244" width="10" height="12" rx="1"/><rect x="346" y="244" width="10" height="12" rx="1"/><rect x="370" y="244" width="10" height="12" rx="1"/>
+      <rect x="394" y="244" width="10" height="12" rx="1"/><rect x="418" y="244" width="10" height="12" rx="1"/><rect x="442" y="244" width="10" height="12" rx="1"/><rect x="466" y="244" width="10" height="12" rx="1"/>
+      <rect x="490" y="244" width="10" height="12" rx="1"/>
+    </g>
+    <rect x="0" y="245" width="520" height="3" fill="#8b929c"/><rect x="0" y="252" width="520" height="3" fill="#8b929c"/>
+    <g transform="translate(150 196)"><rect x="-3" y="-16" width="6" height="18" fill="#7a4a24"/><circle cx="0" cy="-26" r="15" fill="#3f8f3a"/></g>
+    <g transform="translate(300 192)"><rect x="-3" y="-16" width="6" height="18" fill="#7a4a24"/><circle cx="0" cy="-26" r="15" fill="#4ea548"/></g>
+    <g transform="translate(486 248)"><rect x="-3" y="-34" width="6" height="34" fill="#c8102e"/><circle cx="0" cy="-40" r="9" fill="#ffd166" stroke="#c8102e" stroke-width="3"/></g>
+    <g font-size="16"><text x="230" y="230">🌼</text><text x="90" y="232">🌷</text><text x="380" y="228">🌼</text></g>
+  </svg>
+  <img class="friend" src="../../art/rumi.png" alt="Rumi" style="left:6px">
+  <img class="friend" src="../../art/mira.png" alt="Mira" style="left:52px">
+  <div id="bear">
+    <svg viewBox="0 0 120 130" width="120" height="130">
+      <ellipse cx="60" cy="104" rx="34" ry="28" fill="#9c6b3f"/><ellipse cx="60" cy="108" rx="20" ry="17" fill="#d9b48a"/>
+      <circle cx="30" cy="30" r="13" fill="#9c6b3f"/><circle cx="90" cy="30" r="13" fill="#9c6b3f"/>
+      <circle cx="30" cy="30" r="7" fill="#d9b48a"/><circle cx="90" cy="30" r="7" fill="#d9b48a"/>
+      <circle cx="60" cy="52" r="32" fill="#a8774a"/>
+      <ellipse cx="60" cy="64" rx="15" ry="11" fill="#e6c49c"/>
+      <ellipse cx="60" cy="58" rx="6" ry="4.5" fill="#2a1a10"/>
+      <path d="M53 67 Q60 74 67 67" stroke="#2a1a10" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="47" cy="46" r="4.5" fill="#2a1a10"/><circle cx="73" cy="46" r="4.5" fill="#2a1a10"/>
+      <circle cx="48.5" cy="44.5" r="1.5" fill="#fff"/><circle cx="74.5" cy="44.5" r="1.5" fill="#fff"/>
+      <circle cx="38" cy="60" r="5" fill="#ff9fbf" opacity=".6"/><circle cx="82" cy="60" r="5" fill="#ff9fbf" opacity=".6"/>
+      <ellipse cx="30" cy="104" rx="10" ry="14" fill="#9c6b3f"/>
+      <g class="arm"><ellipse cx="96" cy="80" rx="10" ry="17" fill="#9c6b3f" transform="rotate(-30 96 80)"/><circle cx="104" cy="66" r="9" fill="#9c6b3f"/></g>
+    </svg>
+  </div>
+  <div id="hello">Hello Rohan! 👋</div>
+  <svg id="train" viewBox="0 0 150 74">
+    <rect x="2" y="26" width="52" height="34" rx="5" fill="#4aa8ff" stroke="rgba(0,0,0,.2)"/><rect x="0" y="22" width="56" height="6" rx="3" fill="#33334a"/>
+    <rect x="10" y="32" width="34" height="18" rx="4" fill="#e6f6ff"/><text x="27" y="47" font-size="15" text-anchor="middle">🧸</text>
+    <path d="M54 52 L62 52" stroke="#555" stroke-width="3"/>
+    <rect x="62" y="16" width="30" height="44" rx="4" fill="#ef4444" stroke="rgba(0,0,0,.2)"/><rect x="58" y="12" width="38" height="6" rx="3" fill="#26262b"/>
+    <rect x="67" y="22" width="20" height="16" rx="3" fill="#e6f6ff"/>
+    <path d="M92 36 L134 36 Q144 36 144 46 L144 60 L92 60 Z" fill="#ffd166" stroke="rgba(0,0,0,.2)"/>
+    <rect x="112" y="18" width="10" height="18" fill="#26262b"/><rect x="109" y="14" width="16" height="5" rx="2" fill="#3a3a44"/>
+    <circle cx="140" cy="46" r="4" fill="#fff6a8" stroke="#c9a227" stroke-width="1.5"/><path d="M142 60 L150 66 L142 66 Z" fill="#26262b"/>
+    <g class="wheel"><circle cx="16" cy="64" r="8" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M10 64 L22 64 M16 58 L16 70" stroke="#ffd166" stroke-width="1.5"/></g>
+    <g class="wheel"><circle cx="42" cy="64" r="8" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M36 64 L48 64 M42 58 L42 70" stroke="#ffd166" stroke-width="1.5"/></g>
+    <g class="wheel"><circle cx="78" cy="64" r="9" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M71 64 L85 64 M78 57 L78 71" stroke="#ffd166" stroke-width="1.5"/></g>
+    <g class="wheel"><circle cx="106" cy="64" r="9" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M99 64 L113 64 M106 57 L106 71" stroke="#ffd166" stroke-width="1.5"/></g>
+    <g class="wheel"><circle cx="132" cy="64" r="9" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M125 64 L139 64 M132 57 L132 71" stroke="#ffd166" stroke-width="1.5"/></g>
+  </svg>
+</div>
+<div id="pad">
+  <button class="go" id="left" aria-label="back">&#9664;&#xFE0E;</button>
+  <button class="go right" id="right" aria-label="go">&#9654;&#xFE0E;</button>
+</div>
+<button id="again" aria-label="again">🔁</button>
+
+<script>
+const STEPS = 8;
+let pos = 0, done = false;
+const view = document.getElementById('view'), train = document.getElementById('train');
+
+function layout() {
+  const w = view.clientWidth;
+  const start = 100, end = w - 150 - 110;
+  train.style.left = (start + (end - start) * pos / STEPS) + 'px';
+}
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', v = 0.15) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(v, a.currentTime + t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function chuff() {
+  try {
+    const a = audio();
+    for (let i = 0; i < 2; i++) {
+      const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 0.1, a.sampleRate), d = b.getChannelData(0);
+      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length);
+      const g = a.createGain(), f = a.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.2;
+      n.buffer = b; n.connect(f); f.connect(g); g.connect(a.destination); n.start(a.currentTime + i * 0.15);
+    }
+  } catch (e) {}
+}
+function whistle() { [0, 0.5].forEach(t => { tone(740, t, 0.4, 'sine', 0.14); tone(880, t, 0.4, 'sine', 0.1); }); }
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85; u.pitch = 1.3;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function puff() {
+  const r = train.getBoundingClientRect(), v = view.getBoundingClientRect();
+  const p = document.createElement('div');
+  p.className = 'puff';
+  p.style.left = (r.left - v.left + 108) + 'px';
+  p.style.top = (r.top - v.top + 4) + 'px';
+  view.appendChild(p);
+  setTimeout(() => p.remove(), 1500);
+}
+
+function move(d) {
+  if (done) return;
+  const next = Math.max(0, Math.min(STEPS, pos + d));
+  if (next === pos) { tone(220, 0, 0.15, 'triangle', 0.1); return; }
+  pos = next;
+  chuff(); puff();
+  train.classList.remove('moving', 'bump'); void train.offsetWidth; train.classList.add('moving', 'bump');
+  layout();
+  if (pos === STEPS) arrive();
+}
+
+function arrive() {
+  done = true;
+  whistle();
+  setTimeout(() => {
+    document.getElementById('bear').classList.add('up');
+    document.getElementById('hello').classList.add('up');
+    document.querySelectorAll('.friend').forEach(f => { f.classList.remove('jump'); void f.offsetWidth; f.classList.add('jump'); });
+    speak('Hello Rohan!');
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3 + i * 0.14, 0.3, 'triangle', 0.14));
+    for (let i = 0; i < 22; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.textContent = ['🎉', '⭐', '🚂', '🐻', '🎈'][i % 5];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDuration = 2 + Math.random() * 2 + 's';
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+    document.getElementById('pad').style.display = 'none';
+    document.getElementById('again').style.display = 'block';
+  }, 500);
+}
+
+function reset() {
+  done = false; pos = 0;
+  document.getElementById('bear').classList.remove('up');
+  document.getElementById('hello').classList.remove('up');
+  document.getElementById('pad').style.display = 'flex';
+  document.getElementById('again').style.display = 'none';
+  layout(); whistle();
+}
+
+document.getElementById('right').onclick = () => move(1);
+document.getElementById('left').onclick = () => move(-1);
+document.getElementById('again').onclick = reset;
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') move(1);
+  if (e.key === 'ArrowLeft') move(-1);
+});
+window.addEventListener('resize', layout);
+train.style.transition = 'none'; layout(); void train.offsetWidth; train.style.transition = '';
+</script>
+</body>
+</html>
