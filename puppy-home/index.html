@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Puppy Home</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#fff3e0, #fdeef6);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; color: #3a2a24;
+  }
+  h1 { margin: 4px 0 6px; font-size: 1.8rem; color: #b45309; }
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+  .screen.on { display: flex; }
+  .ask { font-size: 1.25rem; margin: 4px 0 10px; color: #92400e; font-weight: 700; }
+  .helpers { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 8px; }
+  .helpers img { height: 70px; border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.15); transform-origin: 50% 100%; }
+  .helpers img.jump { animation: jump .35s 4; }
+  @keyframes jump { 50% { transform: translateY(-16px) rotate(-6deg); } }
+  #kennels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(96vw, 460px); }
+  .kennel { background: #fff; border: none; border-radius: 18px; padding: 4px 2px 6px; cursor: pointer; box-shadow: 0 4px 0 #f3d2a8; font-family: inherit; font-size: .95rem; font-weight: 700; color: #7c2d12; }
+  .kennel svg { width: 100%; height: auto; display: block; }
+  .kennel:active { transform: translateY(3px); box-shadow: none; }
+  #homeStage { position: sticky; top: 4px; z-index: 2; }
+  .stage { position: relative; width: min(96vw, 440px); border-radius: 22px; overflow: hidden; box-shadow: 0 8px 20px rgba(120,60,20,.2); }
+  .stage > svg { display: block; width: 100%; height: auto; }
+  #tail, .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag .35s ease-in-out infinite alternate; }
+  @keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  .hop { animation: hop .3s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes hop { 50% { transform: translateY(-14px); } }
+  .big {
+    font-family: inherit; font-size: 1.15rem; font-weight: 700; border: none; border-radius: 24px; padding: 12px 18px; cursor: pointer; margin: 6px;
+    color: #fff; background: #ea580c; box-shadow: 0 5px 0 #9a3412;
+  }
+  .big.green { background: #2fa52f; box-shadow: 0 5px 0 #1d6e1d; }
+  .big.blue { background: #4f5bd5; box-shadow: 0 5px 0 #323b99; }
+  .big.grey { background: #8a8a99; box-shadow: 0 5px 0 #5c5c6a; }
+  .big:active { transform: translateY(4px); box-shadow: none; }
+  #names { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: min(96vw, 440px); }
+  .name { font-family: inherit; font-size: 1.1rem; font-weight: 700; padding: 10px 14px; border-radius: 18px; border: 3px solid #fde2c8; background: #fff; cursor: pointer; color: #7c2d12; }
+  #ownName { font-family: inherit; font-size: 1.2rem; padding: 10px; border-radius: 14px; border: 3px solid #fdba74; width: 200px; text-align: center; }
+  #cert { background: #fffdf5; border: 6px double #d4a72c; border-radius: 18px; padding: 14px 18px; margin: 10px 0; width: min(92vw, 380px); }
+  #cert h2 { margin: 4px 0; color: #b45309; font-size: 1.6rem; }
+  .panel { background: #fff; border-radius: 18px; padding: 6px 8px 8px; width: min(96vw, 440px); margin-top: 8px; box-shadow: 0 3px 0 #f3d2a8; }
+  .lbl { font-size: .9rem; font-weight: 700; color: #9a3412; margin: 4px 0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
+  .opt { font-family: inherit; font-size: .78rem; width: 70px; padding: 3px 2px; border-radius: 14px; border: 3px solid #f2e6da; background: #fffaf5; cursor: pointer; color: #3a2a24; }
+  .opt .em { font-size: 1.6rem; display: block; line-height: 1.2; }
+  .opt.on { border-color: #ea580c; background: #fff1e6; box-shadow: 0 0 0 3px #fed7aa; }
+  #msg { font-size: 1.2rem; min-height: 1.5em; margin: 8px 0 2px; color: #b45309; font-weight: 700; }
+  .zzz { position: absolute; font-size: 1.5rem; font-weight: 800; color: #fff; pointer-events: none; animation: zzz 2.4s ease-out forwards; text-shadow: 0 0 6px #9bb8ff; }
+  @keyframes zzz { to { transform: translate(30px, -80px) scale(1.6); opacity: 0; } }
+  .heart { position: absolute; font-size: 1.6rem; pointer-events: none; animation: rise 1.5s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-110px) scale(1.4); opacity: 0; } }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>🐶 Puppy Home</h1>
+
+<!-- 1. the shelter -->
+<div class="screen on" id="shelter">
+  <div class="helpers"><img src="../art/rumi.png" alt="Rumi"><div class="ask" style="max-width:200px">Rumi and Mira help at the dog shelter. Which puppy will you meet?</div><img src="../art/mira.png" alt="Mira"></div>
+  <div id="kennels"></div>
+</div>
+
+<!-- 2. meet a puppy -->
+<div class="screen" id="meet">
+  <div class="ask" id="meetTitle"></div>
+  <div class="stage" id="meetStage"><svg viewBox="0 0 300 240" id="meetSvg"></svg></div>
+  <div id="msg2" style="font-size:1.1rem;margin:8px 0;color:#92400e"></div>
+  <div><button class="big green" id="adopt">💖 Adopt me!</button><button class="big grey" id="back1">◀&#xFE0E; Other puppies</button></div>
+</div>
+
+<!-- 3. name -->
+<div class="screen" id="naming">
+  <div class="ask">What will you name your puppy?</div>
+  <div id="names"></div>
+  <div style="margin-top:10px"><input id="ownName" maxlength="14" placeholder="or type a name"> <button class="big blue" id="useOwn">OK</button></div>
+</div>
+
+<!-- 4. certificate -->
+<div class="screen" id="certificate">
+  <div id="cert">
+    <div style="font-size:2.4rem">🏅🐾</div>
+    <h2>Adoption Certificate</h2>
+    <svg viewBox="0 0 300 240" id="certSvg" style="width:180px;height:auto"></svg>
+    <div style="font-size:1.25rem;margin-top:4px">You adopted <b id="certName"></b>!</div>
+    <div style="font-size:1rem;color:#776;margin-top:6px">Signed by Rumi and Mira 🐾</div>
+  </div>
+  <button class="big green" id="goHome">🏡 Take me home!</button>
+</div>
+
+<!-- 5. home: dress up and bedtime -->
+<div class="screen" id="home">
+  <div class="stage" id="homeStage"><svg viewBox="0 0 300 240" id="homeSvg"></svg></div>
+  <div id="msg"></div>
+  <div id="homeBtns">
+    <button class="big" id="toDress">🎀 Dress up</button>
+    <button class="big blue" id="toBed">😴 Bedtime</button>
+    <button class="big grey" id="pet">🤚 Pet</button>
+  </div>
+  <div class="panel" id="dress" style="display:none"></div>
+  <div id="bedBtns" style="display:none">
+    <button class="big" id="bedStep"></button>
+  </div>
+  <button class="big grey" id="another" style="margin-top:14px;font-size:.95rem">🏠 Adopt a different puppy</button>
+</div>
+
+<script>
+const PUPS = [
+  { id: 'goldie', label: 'Golden', fur: '#e2a84b', dark: '#b97a2a', light: '#f6d8a4', ears: 'floppy' },
+  { id: 'spots', label: 'Spotty', fur: '#fafafa', dark: '#2a2a2a', light: '#ffffff', ears: 'floppy', spots: true },
+  { id: 'choco', label: 'Choco', fur: '#7a4a2a', dark: '#4f2e18', light: '#b88660', ears: 'floppy' },
+  { id: 'snowy', label: 'Fluffy', fur: '#f4f1ec', dark: '#d8d0c4', light: '#ffffff', ears: 'pointy', fluffy: true },
+  { id: 'patch', label: 'Patch', fur: '#efdcc0', dark: '#8a5a32', light: '#fff4e2', ears: 'pointy', patch: true },
+  { id: 'midnight', label: 'Midnight', fur: '#2e2a2a', dark: '#141212', light: '#5a5050', ears: 'floppy' },
+];
+const NAMES = ['Biscuit', 'Coco', 'Daisy', 'Max', 'Luna', 'Teddy', 'Peanut', 'Bella', 'Ellie', 'Sunny'];
+const DRESS = [
+  ['hat', 'On the head', [['none', '🚫', 'None'], ['party', '🥳', 'Party hat'], ['crown', '👑', 'Crown'], ['beanie', '🧶', 'Winter hat'], ['bow', '🎀', 'Bow']]],
+  ['neck', 'Neck', [['none', '🚫', 'None'], ['red', '🔴', 'Red collar'], ['pink', '🩷', 'Pink collar'], ['bandana', '🧣', 'Bandana'], ['bowtie', '👔', 'Bow tie']]],
+  ['clothes', 'Clothes', [['none', '🚫', 'None'], ['sweater', '🧥', 'Sweater'], ['tutu', '🩰', 'Tutu'], ['raincoat', '☔', 'Raincoat']]],
+  ['eyes', 'Eyes', [['none', '🚫', 'None'], ['glasses', '🕶️', 'Sunglasses']]],
+];
+
+let state = { pup: null, name: '', outfit: { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' } };
+try { const s = JSON.parse(localStorage.getItem('puppyHome') || 'null'); if (s && s.pup) state = Object.assign(state, s); } catch (e) {}
+function save() { localStorage.setItem('puppyHome', JSON.stringify(state)); }
+const pupOf = id => PUPS.find(p => p.id === id) || PUPS[0];
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', v = 0.14, f2) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, a.currentTime + t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + t + d);
+    g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(v, a.currentTime + t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function bark() { tone(520, 0, 0.12, 'sawtooth', 0.12, 300); tone(560, 0.2, 0.12, 'sawtooth', 0.12, 320); }
+function pop() { tone(700, 0, 0.08); tone(1000, 0.05, 0.1); }
+function yay() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.25, 'triangle', 0.14)); }
+function lullaby() {
+  const notes = [[392, 1], [330, 1], [392, 1], [440, 2], [392, 1], [330, 1], [294, 2], [330, 1], [392, 1], [349, 1], [330, 1], [262, 3]];
+  let t = 0.2;
+  notes.forEach(([f, d]) => { tone(f, t, d * 0.6, 'sine', 0.12); tone(f / 2, t, d * 0.6, 'sine', 0.05); t += d * 0.48; });
+}
+
+// ---------- drawing the puppy ----------
+function dogSitting(p, o = {}, x = 150, y = 120, sc = 1) {
+  const f = p.fur, dk = p.dark, lt = p.light, line = `stroke="rgba(0,0,0,.18)" stroke-width="1.5"`;
+  let s = `<g transform="translate(${x} ${y}) scale(${sc})">`;
+  s += `<ellipse cx="0" cy="98" rx="52" ry="8" fill="rgba(0,0,0,.15)"/>`;
+  s += `<path class="tail" d="M36 62 Q66 52 62 16" stroke="${p.spots ? f : dk}" stroke-width="11" fill="none" stroke-linecap="round"/>`;
+  s += `<ellipse cx="0" cy="56" rx="44" ry="42" fill="${f}" ${line}/>`;
+  if (p.spots) s += [[-22, 40], [18, 30], [26, 64], [-10, 72], [-30, 62]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="5" fill="${dk}"/>`).join('');
+  if (p.fluffy) s += [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2; return `<circle cx="${Math.cos(a) * 42}" cy="${56 + Math.sin(a) * 40}" r="9" fill="${f}"/>`; }).join('');
+  s += `<ellipse cx="0" cy="62" rx="24" ry="26" fill="${lt}"/>`;
+  // clothes on the body
+  if (o.clothes === 'sweater') s += `<path d="M-42 44 Q0 26 42 44 L40 80 Q0 92 -40 80 Z" fill="#ef4444" ${line}/>${[50, 60, 70].map(yy => `<path d="M-38 ${yy} Q0 ${yy - 10} 38 ${yy}" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>`).join('')}`;
+  if (o.clothes === 'raincoat') s += `<path d="M-42 42 Q0 24 42 42 L42 84 Q0 96 -42 84 Z" fill="#facc15" ${line}/><path d="M0 34 L0 92" stroke="#ca8a04" stroke-width="2"/>${[50, 64, 78].map(yy => `<circle cx="5" cy="${yy}" r="2.5" fill="#ca8a04"/>`).join('')}`;
+  // front legs and paws
+  s += `<rect x="-26" y="66" width="16" height="30" rx="8" fill="${f}" ${line}/><rect x="10" y="66" width="16" height="30" rx="8" fill="${f}" ${line}/>`;
+  s += `<ellipse cx="-18" cy="96" rx="11" ry="6" fill="${lt}" ${line}/><ellipse cx="18" cy="96" rx="11" ry="6" fill="${lt}" ${line}/>`;
+  if (o.clothes === 'tutu') s += `<path d="M-50 74 Q0 60 50 74 L58 90 Q0 104 -58 90 Z" fill="#f9a8d4" opacity=".85"/><path d="M-44 76 Q0 64 44 76 L50 86 Q0 98 -50 86 Z" fill="#fbcfe8" opacity=".9"/>`;
+  // ears behind the head
+  if (p.ears === 'pointy') s += `<path d="M-34 -30 L-26 -66 L-6 -38 Z M34 -30 L26 -66 L6 -38 Z" fill="${p.patch ? dk : f}" ${line}/><path d="M-28 -36 L-25 -56 L-14 -40 Z M28 -36 L25 -56 L14 -40 Z" fill="#f5b5c0"/>`;
+  // head
+  s += `<circle cx="0" cy="-16" r="38" fill="${f}" ${line}/>`;
+  if (p.fluffy) s += [...Array(9)].map((_, i) => { const a = Math.PI + i / 8 * Math.PI; return `<circle cx="${Math.cos(a) * 34}" cy="${-16 + Math.sin(a) * 34}" r="8" fill="${f}"/>`; }).join('');
+  if (p.patch) s += `<ellipse cx="-14" cy="-22" rx="14" ry="12" fill="${dk}"/>`;
+  if (p.spots) s += `<circle cx="18" cy="-34" r="4" fill="${dk}"/><circle cx="-24" cy="-6" r="3" fill="${dk}"/>`;
+  if (p.ears === 'floppy') s += `<path d="M-30 -42 Q-52 -36 -48 -2 Q-44 10 -34 2 Q-30 -20 -22 -38 Z M30 -42 Q52 -36 48 -2 Q44 10 34 2 Q30 -20 22 -38 Z" fill="${dk}" ${line}/>`;
+  s += `<ellipse cx="0" cy="0" rx="20" ry="15" fill="${lt}"/>`;
+  if (o.sleepy) s += `<path d="M-20 -22 Q-14 -17 -8 -22 M8 -22 Q14 -17 20 -22" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  else s += `<circle cx="-14" cy="-22" r="5.5" fill="#222"/><circle cx="14" cy="-22" r="5.5" fill="#222"/><circle cx="-12" cy="-24" r="2" fill="#fff"/><circle cx="16" cy="-24" r="2" fill="#fff"/>`;
+  s += `<ellipse cx="0" cy="-8" rx="7" ry="5" fill="#1a1a1a"/><circle cx="-2" cy="-10" r="1.6" fill="#fff" opacity=".8"/>`;
+  s += `<path d="M0 -3 L0 4 M-9 4 Q0 12 9 4" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  if (!o.sleepy) s += `<path d="M-4 7 Q0 18 4 7 Z" fill="#f472b6"/>`;
+  s += `<circle cx="-24" cy="-4" r="5" fill="#ff9fbf" opacity=".45"/><circle cx="24" cy="-4" r="5" fill="#ff9fbf" opacity=".45"/>`;
+  // neck things
+  if (o.neck === 'red' || o.neck === 'pink') s += `<path d="M-30 18 Q0 30 30 18 L30 25 Q0 37 -30 25 Z" fill="${o.neck === 'red' ? '#dc2626' : '#ec4899'}"/><circle cx="0" cy="36" r="5" fill="#f2c230" stroke="#b8860b"/>`;
+  if (o.neck === 'bandana') s += `<path d="M-30 18 Q0 28 30 18 L0 50 Z" fill="#3b82f6"/>${[[-12, 26], [6, 30], [0, 40], [14, 24]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.8" fill="#fff"/>`).join('')}`;
+  if (o.neck === 'bowtie') s += `<path d="M0 26 L-14 18 L-14 34 Z M0 26 L14 18 L14 34 Z" fill="#111"/><circle cx="0" cy="26" r="3.5" fill="#333"/>`;
+  if (o.eyes === 'glasses' && !o.sleepy) s += `<rect x="-25" y="-30" width="20" height="14" rx="6" fill="rgba(20,20,30,.9)"/><rect x="5" y="-30" width="20" height="14" rx="6" fill="rgba(20,20,30,.9)"/><path d="M-5 -25 L5 -25" stroke="#111" stroke-width="2.5"/>`;
+  // hats
+  if (o.hat === 'party') s += `<path d="M-14 -50 L0 -94 L14 -50 Z" fill="#8b5cf6"/><path d="M-10 -62 L10 -62 M-6 -74 L6 -74" stroke="#fde047" stroke-width="3"/><circle cx="0" cy="-95" r="6" fill="#fde047"/>`;
+  if (o.hat === 'crown') s += `<path d="M-20 -48 L-22 -68 L-10 -58 L0 -74 L10 -58 L22 -68 L20 -48 Z" fill="#f2c230" stroke="#a87a00" stroke-width="1.5"/><circle cx="0" cy="-58" r="3" fill="#ec4899"/>`;
+  if (o.hat === 'beanie') s += `<path d="M-34 -36 Q-34 -72 0 -72 Q34 -72 34 -36 Z" fill="#0ea5e9"/><rect x="-36" y="-42" width="72" height="9" rx="4" fill="#0369a1"/><circle cx="0" cy="-76" r="7" fill="#fff"/>`;
+  if (o.hat === 'bow') s += `<path d="M22 -48 L8 -58 L10 -38 Z M22 -48 L36 -58 L34 -38 Z" fill="#ec4899" stroke="#be185d"/><circle cx="22" cy="-48" r="4" fill="#be185d"/>`;
+  s += `</g>`;
+  return s;
+}
+
+function dogSleeping(p, x, y) {
+  const f = p.fur, dk = p.dark, lt = p.light, line = `stroke="rgba(0,0,0,.18)" stroke-width="1.5"`;
+  let s = `<g transform="translate(${x} ${y})">`;
+  s += `<path d="M44 10 Q74 18 60 -6" stroke="${p.spots ? f : dk}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  s += `<ellipse cx="10" cy="4" rx="56" ry="26" fill="${f}" ${line}/>`;
+  if (p.spots) s += [[0, -6], [30, 4], [16, 14], [44, -4]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="5" fill="${dk}"/>`).join('');
+  s += `<ellipse cx="-34" cy="18" rx="18" ry="8" fill="${lt}" ${line}/>`;
+  if (p.ears === 'pointy') s += `<path d="M-64 -20 L-60 -48 L-44 -28 Z M-30 -22 L-28 -50 L-14 -30 Z" fill="${p.patch ? dk : f}" ${line}/>`;
+  s += `<circle cx="-42" cy="-6" r="28" fill="${f}" ${line}/>`;
+  if (p.patch) s += `<ellipse cx="-52" cy="-10" rx="11" ry="9" fill="${dk}"/>`;
+  if (p.ears === 'floppy') s += `<path d="M-60 -26 Q-78 -20 -72 6 Q-64 12 -58 2 Z" fill="${dk}" ${line}/>`;
+  s += `<ellipse cx="-50" cy="6" rx="15" ry="11" fill="${lt}"/><ellipse cx="-60" cy="2" rx="5" ry="4" fill="#1a1a1a"/>`;
+  s += `<path d="M-54 -12 Q-49 -8 -44 -12 M-36 -12 Q-31 -8 -26 -12" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  s += `</g>`;
+  return s;
+}
+
+// ---------- shelter ----------
+function buildKennels() {
+  const box = document.getElementById('kennels');
+  box.innerHTML = '';
+  PUPS.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'kennel';
+    b.innerHTML = `<svg viewBox="0 0 300 240"><rect width="300" height="240" fill="#fde7c7"/><rect y="190" width="300" height="50" fill="#e8c497"/>${dogSitting(p, {}, 150, 104, 0.95)}</svg>${p.label}`;
+    b.onclick = () => meet(p);
+    box.appendChild(b);
+  });
+}
+let meeting = null;
+function meet(p) {
+  meeting = p; bark();
+  document.getElementById('meetTitle').textContent = 'Woof! Hi there! 🐾';
+  document.getElementById('meetSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><path d="M0 0 L300 0" stroke="#e8c497"/><rect y="190" width="300" height="50" fill="#e8c497"/><g class="hop">${dogSitting(p, {}, 150, 104, 1)}</g>`;
+  document.getElementById('msg2').textContent = 'Woof woof! Will you take me home? 🐾';
+  show('meet');
+}
+
+// ---------- naming ----------
+function buildNames() {
+  const box = document.getElementById('names');
+  box.innerHTML = '';
+  NAMES.forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'name'; b.textContent = n;
+    b.onclick = () => named(n);
+    box.appendChild(b);
+  });
+}
+function named(n) {
+  n = n.trim().slice(0, 14);
+  if (!n) return;
+  state.pup = meeting.id; state.name = n;
+  state.outfit = { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' };
+  save(); yay();
+  document.getElementById('certName').textContent = n;
+  document.getElementById('certSvg').innerHTML = `<rect width="300" height="240" fill="#fffdf5"/>${dogSitting(meeting, state.outfit, 150, 104, 1)}`;
+  show('certificate');
+}
+
+// ---------- home ----------
+let mode = 'home', bedStep = 0;
+function room(night) {
+  return `<defs><linearGradient id="wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${night ? '#2a2f6a' : '#fdf3e3'}"/><stop offset="1" stop-color="${night ? '#3d4590' : '#f8e2c2'}"/></linearGradient></defs>
+    <rect width="300" height="240" fill="url(#wall)"/>
+    <rect x="20" y="24" width="64" height="50" rx="5" fill="${night ? '#0e1a44' : '#9ad6ff'}" stroke="#fff" stroke-width="5"/><path d="M52 24 L52 74 M20 49 L84 49" stroke="#fff" stroke-width="3"/>
+    ${night ? '<circle cx="70" cy="36" r="7" fill="#fff6c8"/><circle cx="73" cy="34" r="6" fill="#0e1a44"/><circle cx="32" cy="34" r="1.3" fill="#fff"/><circle cx="40" cy="64" r="1.3" fill="#fff"/>' : '<circle cx="70" cy="36" r="7" fill="#ffe066"/>'}
+    <rect y="186" width="300" height="54" fill="${night ? '#6b5444' : '#d9b48a'}"/>
+    <g transform="translate(250 60)"><rect x="-14" y="0" width="28" height="22" rx="3" fill="#fff" stroke="#c9a227" stroke-width="3"/><text x="0" y="16" font-size="12" text-anchor="middle">🦴</text></g>`;
+}
+function bedShape() { return `<ellipse cx="160" cy="202" rx="92" ry="26" fill="#8b5cf6"/><ellipse cx="160" cy="196" rx="76" ry="18" fill="#c4b5fd"/>`; }
+
+function drawHome() {
+  const p = pupOf(state.pup);
+  const svg = document.getElementById('homeSvg');
+  if (mode === 'bed') {
+    const night = bedStep >= 3;
+    let s = room(night) + bedShape();
+    if (bedStep === 0) s += dogSitting(p, state.outfit, 70, 96, 0.8);
+    else s += dogSleeping(p, 170, 186);
+    if (bedStep >= 2) s += `<path d="M108 190 Q160 170 236 186 L238 214 Q160 230 104 214 Z" fill="#f472b6"/><path d="M110 190 Q160 172 234 186 L235 194 Q160 180 110 198 Z" fill="#fff" opacity=".8"/>${[130, 160, 190, 215].map(x => `<circle cx="${x}" cy="206" r="3" fill="#fff" opacity=".7"/>`).join('')}`;
+    if (night) s += `<image href="../art/rumi.png" x="8" y="112" width="34" height="56"/><image href="../art/mira.png" x="258" y="112" width="34" height="56"/><rect width="300" height="240" fill="#0b1440" opacity=".3"/>`;
+    svg.innerHTML = s;
+  } else {
+    svg.innerHTML = room(false) + `<g id="dogG">${dogSitting(p, state.outfit, 150, 100, 1)}</g>`;
+  }
+}
+
+function goHome() {
+  mode = 'home'; bedStep = 0;
+  document.getElementById('dress').style.display = 'none';
+  document.getElementById('bedBtns').style.display = 'none';
+  document.getElementById('homeBtns').style.display = 'block';
+  document.getElementById('msg').textContent = `${state.name} is happy to be home! 🐶💕`;
+  drawHome(); show('home');
+}
+
+function buildDress() {
+  const box = document.getElementById('dress');
+  box.innerHTML = '';
+  DRESS.forEach(([field, label, opts]) => {
+    box.insertAdjacentHTML('beforeend', `<div class="lbl">${label}</div>`);
+    const row = document.createElement('div'); row.className = 'row';
+    opts.forEach(([k, em, name]) => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (state.outfit[field] === k ? ' on' : '');
+      b.innerHTML = `<span class="em">${em}</span>${name}`;
+      b.onclick = () => { state.outfit[field] = k; save(); pop(); drawHome(); buildDress(); };
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+  box.insertAdjacentHTML('beforeend', `<button class="big green" id="doneDress">✅ All dressed!</button>`);
+  document.getElementById('doneDress').onclick = () => { bark(); hearts(); goHome(); document.getElementById('msg').textContent = `${state.name} looks so cute! 😍`; };
+}
+
+const BED_STEPS = [
+  ['🛏️ Go to bed!', n => `${n} is sleepy. Time for bed!`],
+  ['🧸 Tuck in with a blanket', n => `${n} curled up in the bed. Clothes off, PJ time! 💤`],
+  ['💡 Turn off the light', n => `So cosy under the blanket! 🩷`],
+];
+function bedtime() {
+  mode = 'bed'; bedStep = 0;
+  document.getElementById('homeBtns').style.display = 'none';
+  document.getElementById('dress').style.display = 'none';
+  document.getElementById('bedBtns').style.display = 'block';
+  updateBed(); drawHome();
+}
+function updateBed() {
+  const btn = document.getElementById('bedStep');
+  if (bedStep < 3) { btn.textContent = BED_STEPS[bedStep][0]; document.getElementById('msg').textContent = BED_STEPS[bedStep][1](state.name); }
+  else { btn.textContent = '☀️ Good morning!'; document.getElementById('msg').textContent = `Goodnight, ${state.name}! Rumi and Mira say sweet dreams! 🌙`; }
+}
+let zTimer;
+document.getElementById('bedStep').onclick = () => {
+  if (bedStep >= 3) { clearInterval(zTimer); bark(); goHome(); document.getElementById('msg').textContent = `Good morning, ${state.name}! 🌞`; return; }
+  bedStep++;
+  pop();
+  if (bedStep === 3) {
+    lullaby();
+    const stage = document.getElementById('homeStage');
+    let n = 0;
+    zTimer = setInterval(() => {
+      const z = document.createElement('div');
+      z.className = 'zzz'; z.textContent = 'z';
+      z.style.left = (n % 2 ? 40 : 34) + '%'; z.style.top = '58%';
+      stage.appendChild(z);
+      setTimeout(() => z.remove(), 2500);
+      n++;
+    }, 800);
+  }
+  updateBed(); drawHome();
+};
+
+function hearts() {
+  const stage = document.getElementById('homeStage');
+  for (let i = 0; i < 8; i++) setTimeout(() => {
+    const h = document.createElement('div');
+    h.className = 'heart'; h.textContent = ['💖', '🐾', '💕', '⭐'][i % 4];
+    h.style.left = (35 + Math.random() * 30) + '%'; h.style.top = '45%';
+    stage.appendChild(h);
+    setTimeout(() => h.remove(), 1600);
+  }, i * 150);
+}
+
+document.getElementById('adopt').onclick = () => { pop(); show('naming'); };
+document.getElementById('back1').onclick = () => show('shelter');
+document.getElementById('useOwn').onclick = () => named(document.getElementById('ownName').value);
+document.getElementById('goHome').onclick = goHome;
+document.getElementById('toDress').onclick = () => {
+  mode = 'home'; drawHome(); buildDress();
+  document.getElementById('homeBtns').style.display = 'none';
+  document.getElementById('dress').style.display = 'block';
+  document.getElementById('msg').textContent = `Let's dress up ${state.name}! 🎀`;
+};
+document.getElementById('toBed').onclick = bedtime;
+document.getElementById('pet').onclick = () => {
+  bark(); hearts();
+  const g = document.getElementById('dogG');
+  if (g) { g.classList.remove('hop'); void g.getBoundingClientRect(); g.classList.add('hop'); }
+  document.getElementById('msg').textContent = `${state.name} loves you! 💕`;
+};
+document.getElementById('another').onclick = () => { clearInterval(zTimer); show('shelter'); };
+
+buildKennels(); buildNames();
+if (state.pup && state.name) goHome();
+</script>
+</body>
+</html>
