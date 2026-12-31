@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bedtime Room</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; min-height: 100vh;
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(#efe9ff, #fdf0f5);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    user-select: none; -webkit-user-select: none; color: #33294a;
+  }
+  h1 { margin: 4px 0 8px; font-size: 1.8rem; color: #6d4bc4; }
+  #scene { position: relative; width: min(96vw, 480px); aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; box-shadow: 0 8px 20px rgba(80,50,140,.25); }
+  #room { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .item { position: absolute; transform: translate(-50%, -50%); line-height: 1; cursor: pointer; transition: left .6s ease-in, top .6s ease-in, transform .6s ease-in, opacity .3s .5s; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+  .item.away { transform: translate(-50%, -50%) scale(.3); opacity: 0; pointer-events: none; }
+  .item.hint { animation: wiggle .6s ease-in-out 2; }
+  @keyframes wiggle { 25% { transform: translate(-50%, -50%) rotate(-12deg); } 75% { transform: translate(-50%, -50%) rotate(12deg); } }
+  #bedTap { position: absolute; left: 49%; top: 36%; width: 47%; height: 46%; cursor: pointer; border-radius: 16px; }
+  #bedTap.glow { box-shadow: 0 0 0 4px rgba(255,214,102,.9), 0 0 24px rgba(255,214,102,.9); animation: glow 1s ease-in-out infinite alternate; }
+  @keyframes glow { to { box-shadow: 0 0 0 2px rgba(255,214,102,.4), 0 0 10px rgba(255,214,102,.4); } }
+  .zzz { position: absolute; font-size: 1.6rem; font-weight: 800; color: #fff; pointer-events: none; animation: zzz 2.4s ease-out forwards; text-shadow: 0 0 6px #9bb8ff; }
+  @keyframes zzz { to { transform: translate(30px, -80px) scale(1.6); opacity: 0; } }
+  #msg { font-size: 1.25rem; min-height: 1.6em; margin: 10px 0 4px; color: #6d4bc4; font-weight: 600; }
+  #jobs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .job { background: #fff; border-radius: 14px; padding: 6px 10px; font-size: .95rem; box-shadow: 0 3px 0 #ddd3f3; }
+  .job.done { background: #d9f5d9; box-shadow: 0 3px 0 #9fd59f; }
+  #decor { display: none; width: min(96vw, 480px); background: #fff; border-radius: 20px; padding: 8px 10px; box-shadow: 0 3px 0 #ddd3f3; }
+  .lbl { font-size: .9rem; font-weight: 700; color: #8a7aa8; margin: 6px 0 4px; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .sw { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #eee; cursor: pointer; }
+  .sw.on, .tog.on { border-color: #7c5cff; box-shadow: 0 0 0 3px #d9ceff; }
+  .tog { font-family: inherit; font-size: .8rem; width: 72px; padding: 4px 2px; border-radius: 14px; border: 3px solid #eee; background: #fff; cursor: pointer; color: #33294a; }
+  .tog .em { font-size: 1.6rem; display: block; }
+  .big {
+    font-family: inherit; font-size: 1.2rem; font-weight: 700; border: none; border-radius: 24px; padding: 12px 20px; cursor: pointer; margin-top: 12px;
+    color: #fff; background: #3b3f9e; box-shadow: 0 5px 0 #23266a;
+  }
+  .big.sun { background: #f59e0b; box-shadow: 0 5px 0 #b45309; }
+  .big:active { transform: translateY(4px); box-shadow: none; }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+</style>
+</head>
+<body>
+<a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Games</a>
+<h1>🛏️ Bedtime Room</h1>
+<div id="scene">
+  <svg id="room" viewBox="0 0 400 300"></svg>
+  <div id="bedTap"></div>
+</div>
+<div id="msg">Rumi and Mira are sleepy! Tidy the room first. 🧸</div>
+<div id="jobs">
+  <div class="job" id="jobToys">🧸 Toys: <b>0</b>/6</div>
+  <div class="job" id="jobClothes">👕 Clothes: <b>0</b>/4</div>
+  <div class="job" id="jobBed">🛏️ Make the bed</div>
+</div>
+<div id="decor"></div>
+<button class="big" id="night" style="display:none">🌙 Goodnight!</button>
+<button class="big sun" id="morning" style="display:none">☀️ Good morning! Play again</button>
+
+<script>
+const TOYS = ['🧸', '🚗', '⚽', '🧩', '🪀', '🎨'];
+const CLOTHES = ['👕', '👖', '🧦', '👗'];
+const SPOTS = [[40, 276], [100, 270], [160, 278], [215, 272], [270, 279], [330, 274], [378, 268], [190, 254], [250, 258], [300, 256]];
+const BOX = [58, 238], BASKET = [125, 246];
+const WALLS = { lilac: '#e9dcff', pink: '#ffdcea', blue: '#d7ecff', mint: '#d8f5e8', peach: '#ffe6cf' };
+const BLANKETS = { purple: '#8b5cf6', pink: '#f472b6', blue: '#3b82f6', yellow: '#f5c542', green: '#34a87a' };
+const RUGS = { none: 'none', round: '#f9a8d4', star: '#fde68a', rainbow: 'rainbow' };
+const EXTRAS = [['lamp', '💡', 'Lamp'], ['plant', '🪴', 'Plant'], ['picture', '🖼️', 'Picture'], ['stars', '⭐', 'Star lights'], ['ellie', '🐘', 'Ellie plush'], ['curtains', '🪟', 'Curtains']];
+
+let look = { wall: 'lilac', blanket: 'purple', rug: 'round', extras: ['lamp'] };
+try { look = Object.assign(look, JSON.parse(localStorage.getItem('bedtimeLook') || '{}')); } catch (e) {}
+let toysAway = 0, clothesAway = 0, bedStep = 0, night = false;
+
+// ---------- sounds ----------
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', v = 0.14) {
+  try {
+    const a = audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(v, a.currentTime + t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + d);
+    o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + 0.05);
+  } catch (e) {}
+}
+function whoosh() { tone(600, 0, 0.12, 'triangle', 0.1); tone(900, 0.08, 0.12, 'triangle', 0.08); }
+function fluff() { tone(300, 0, 0.2, 'sine', 0.12); tone(450, 0.1, 0.25, 'sine', 0.1); }
+function ding() { [784, 988, 1175].forEach((f, i) => tone(f, i * 0.1, 0.3, 'triangle', 0.12)); }
+// a gentle original lullaby
+function lullaby() {
+  const notes = [[392, 1], [440, 1], [392, 1], [330, 2], [349, 1], [392, 1], [349, 1], [294, 2], [330, 1], [349, 1], [392, 1], [523, 2], [440, 1], [392, 1], [330, 1], [262, 3]];
+  let t = 0.3;
+  notes.forEach(([f, d]) => { tone(f, t, d * 0.55, 'sine', 0.13); tone(f / 2, t, d * 0.55, 'sine', 0.05); t += d * 0.45; });
+}
+
+// ---------- drawing ----------
+function drawRoom() {
+  const wall = WALLS[look.wall], bl = BLANKETS[look.blanket];
+  const has = x => look.extras.includes(x);
+  const made = bedStep >= 2, pillowsDone = bedStep >= 1;
+  let s = `<defs>
+    <linearGradient id="floor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d8b48a"/><stop offset="1" stop-color="#c09468"/></linearGradient>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${night ? '#0e1a44' : '#8fd0ff'}"/><stop offset="1" stop-color="${night ? '#2b3f8a' : '#d6efff'}"/></linearGradient>
+    <linearGradient id="rainbow" x1="0" x2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".25" stop-color="#fbbf24"/><stop offset=".5" stop-color="#4ade80"/><stop offset=".75" stop-color="#60a5fa"/><stop offset="1" stop-color="#c084fc"/></linearGradient>
+    <radialGradient id="lampGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="210" fill="${wall}"/>
+    <path d="M0 196 L400 196" stroke="#fff" stroke-width="6" opacity=".7"/>
+    <rect y="200" width="400" height="100" fill="url(#floor)"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${i * 60 - 20} 200 L${i * 60 - 50} 300" stroke="#b98b5e" stroke-width="1"/>`).join('')}`;
+  // window
+  s += `<rect x="34" y="34" width="92" height="76" rx="6" fill="url(#sky)" stroke="#fff" stroke-width="7"/><path d="M80 34 L80 110 M34 72 L126 72" stroke="#fff" stroke-width="5"/>`;
+  if (night) s += `<circle cx="104" cy="52" r="10" fill="#fff6c8"/><circle cx="108" cy="49" r="9" fill="#1b2a63"/>${[[50, 48], [62, 92], [100, 94], [52, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('')}`;
+  else s += `<circle cx="104" cy="52" r="10" fill="#ffe066"/><ellipse cx="56" cy="92" rx="14" ry="6" fill="#fff"/>`;
+  if (has('curtains')) s += `<path d="M24 26 L60 26 Q50 70 58 118 L24 118 Z M136 26 L100 26 Q110 70 102 118 L136 118 Z" fill="#f9a8d4" opacity=".9"/><rect x="20" y="22" width="120" height="6" rx="3" fill="#a0729c"/>`;
+  if (has('plant')) s += `<path d="M66 108 L94 108 L90 124 L70 124 Z" fill="#c2410c"/><path d="M80 108 Q70 88 62 92 M80 108 Q82 84 90 82 M80 108 Q92 94 100 98" stroke="#2f855a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if (has('picture')) s += `<rect x="150" y="44" width="44" height="36" rx="3" fill="#fff" stroke="#c9a227" stroke-width="4"/><path d="M156 74 L168 58 L178 70 L184 62 L190 74 Z" fill="#4ade80"/><circle cx="182" cy="54" r="4" fill="#fbbf24"/>`;
+  if (has('stars')) s += [[160, 16], [210, 26], [260, 14], [310, 24], [360, 12], [230, 50], [290, 46]].map(([x, y]) => `<text x="${x}" y="${y + 10}" font-size="12" text-anchor="middle" fill="${night ? '#fff7a8' : '#f5c542'}" ${night ? 'style="filter:drop-shadow(0 0 4px #fff3b0)"' : ''}>★</text>`).join('');
+  // rug
+  if (look.rug !== 'none') s += `<ellipse cx="190" cy="268" rx="110" ry="24" fill="${look.rug === 'rainbow' ? 'url(#rainbow)' : RUGS[look.rug]}" opacity=".9"/>${look.rug === 'star' ? '<text x="190" y="276" font-size="20" text-anchor="middle" fill="#f59e0b">★</text>' : ''}`;
+  // toy box and basket
+  s += `<rect x="24" y="214" width="70" height="46" rx="6" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/><rect x="20" y="208" width="78" height="10" rx="4" fill="#dc2626"/><text x="59" y="248" font-size="20" text-anchor="middle">🧸</text>`;
+  s += `<path d="M104 222 L146 222 L141 268 L109 268 Z" fill="#d9a35b" stroke="#a87437" stroke-width="2"/>${[230, 240, 250, 260].map(y => `<path d="M${105 + (y - 222) * 0.11} ${y} L${145 - (y - 222) * 0.11} ${y}" stroke="#a87437" stroke-width="1.2"/>`).join('')}`;
+  if (clothesAway) s += `<path d="M110 224 Q118 214 126 222 Q134 212 142 224" fill="#60a5fa"/>`;
+  if (toysAway) s += `<circle cx="40" cy="210" r="7" fill="#f59e0b"/><rect x="70" y="203" width="12" height="9" rx="2" fill="#3b82f6"/>`;
+  // nightstand and lamp
+  s += `<rect x="154" y="190" width="36" height="44" rx="3" fill="#b07a4a" stroke="#8a5a32"/><rect x="160" y="204" width="24" height="4" rx="2" fill="#8a5a32"/><path d="M158 234 L158 244 M186 234 L186 244" stroke="#8a5a32" stroke-width="3"/>`;
+  if (has('lamp')) s += `${night ? '<circle cx="172" cy="168" r="40" fill="url(#lampGlow)"/>' : ''}<rect x="169" y="170" width="6" height="20" fill="#9ca3af"/><path d="M158 172 L186 172 L180 152 L164 152 Z" fill="${night ? '#fff3b0' : '#fde68a'}" stroke="#d4a72c"/><rect x="162" y="188" width="20" height="4" rx="2" fill="#6b7280"/>`;
+  // bed
+  s += `<path d="M206 170 L206 118 Q206 100 224 100 L356 100 Q374 100 374 118 L374 170 Z" fill="#b07a4a" stroke="#8a5a32" stroke-width="2"/><path d="M222 112 L358 112" stroke="#c99668" stroke-width="3"/>`;
+  s += `<rect x="198" y="150" width="184" height="82" rx="10" fill="#fdfdfd" stroke="#ddd"/><rect x="196" y="226" width="188" height="16" rx="5" fill="#b07a4a"/><path d="M204 242 L204 256 M376 242 L376 256" stroke="#8a5a32" stroke-width="5"/>`;
+  if (pillowsDone) s += `<ellipse cx="252" cy="160" rx="36" ry="15" fill="#fff" stroke="#d6d6e0" stroke-width="1.5"/><ellipse cx="328" cy="160" rx="36" ry="15" fill="#fff" stroke="#d6d6e0" stroke-width="1.5"/>`;
+  else s += `<ellipse cx="236" cy="176" rx="34" ry="13" fill="#fff" stroke="#d6d6e0" stroke-width="1.5" transform="rotate(-24 236 176)"/><ellipse cx="350" cy="200" rx="32" ry="13" fill="#fff" stroke="#d6d6e0" stroke-width="1.5" transform="rotate(38 350 200)"/>`;
+  if (night) s += `<image href="../art/rumi.png" x="226" y="112" width="52" height="86" preserveAspectRatio="xMidYMin slice"/><image href="../art/mira.png" x="302" y="112" width="52" height="86" preserveAspectRatio="xMidYMin slice"/>`;
+  if (made) s += `<path d="M197 182 L383 182 L383 230 Q290 238 197 230 Z" fill="${bl}" stroke="rgba(0,0,0,.15)"/><path d="M197 182 L383 182 L383 194 L197 194 Z" fill="#fff" opacity=".85"/>${[230, 270, 310, 350].map(x => `<path d="M${x} 198 L${x} 228" stroke="rgba(255,255,255,.25)" stroke-width="3"/>`).join('')}`;
+  else s += `<path d="M232 206 Q246 188 268 200 Q290 184 312 206 Q340 196 356 214 L372 244 Q300 256 222 246 Q214 226 232 206 Z" fill="${bl}" stroke="rgba(0,0,0,.15)"/><path d="M250 214 Q262 204 276 216 M300 212 Q318 204 330 220" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/>`;
+  if (has('ellie')) s += `<text x="372" y="${made ? 200 : 186}" font-size="22" text-anchor="middle">🐘</text>`;
+  if (night) s += `<rect width="400" height="300" fill="#0b1440" opacity="${has('lamp') ? .38 : .5}"/>`;
+  document.getElementById('room').innerHTML = s;
+  localStorage.setItem('bedtimeLook', JSON.stringify({ wall: look.wall, blanket: look.blanket, rug: look.rug, extras: look.extras }));
+}
+
+// ---------- the mess ----------
+const scene = document.getElementById('scene');
+function mess() {
+  scene.querySelectorAll('.item').forEach(i => i.remove());
+  const spots = SPOTS.slice().sort(() => Math.random() - 0.5);
+  const all = TOYS.map(e => [e, 'toy']).concat(CLOTHES.map(e => [e, 'clothes']));
+  all.forEach(([e, kind], i) => {
+    const d = document.createElement('div');
+    d.className = 'item'; d.textContent = e; d.dataset.kind = kind;
+    const [x, y] = spots[i];
+    d.style.left = (x / 4) + '%'; d.style.top = (y / 3) + '%';
+    d.onclick = () => putAway(d);
+    scene.appendChild(d);
+  });
+  sizeItems();
+}
+function sizeItems() { scene.querySelectorAll('.item').forEach(i => i.style.fontSize = (scene.clientWidth * 0.075) + 'px'); }
+window.addEventListener('resize', sizeItems);
+
+function putAway(d) {
+  if (d.classList.contains('away') || night) return;
+  const [x, y] = d.dataset.kind === 'toy' ? BOX : BASKET;
+  d.style.left = (x / 4) + '%'; d.style.top = (y / 3) + '%';
+  d.classList.add('away');
+  whoosh();
+  if (d.dataset.kind === 'toy') toysAway++; else clothesAway++;
+  setTimeout(() => { drawRoom(); progress(); }, 600);
+}
+
+function progress() {
+  document.querySelector('#jobToys b').textContent = toysAway;
+  document.querySelector('#jobClothes b').textContent = clothesAway;
+  document.getElementById('jobToys').classList.toggle('done', toysAway === TOYS.length);
+  document.getElementById('jobClothes').classList.toggle('done', clothesAway === CLOTHES.length);
+  document.getElementById('jobBed').classList.toggle('done', bedStep >= 2);
+  const tidy = toysAway === TOYS.length && clothesAway === CLOTHES.length;
+  const msg = document.getElementById('msg');
+  document.getElementById('bedTap').classList.toggle('glow', tidy && bedStep < 2);
+  if (!tidy) msg.textContent = 'Tap the toys and clothes to put them away! 🧸👕';
+  else if (bedStep === 0) msg.textContent = 'All tidy! Now tap the bed to fluff the pillows. ✨';
+  else if (bedStep === 1) msg.textContent = 'Tap the bed again to smooth the blanket! 🛏️';
+  else if (!night) {
+    msg.textContent = 'Now make the room pretty, then say goodnight! 🌙';
+    document.getElementById('decor').style.display = 'block';
+    document.getElementById('night').style.display = 'inline-block';
+  }
+}
+
+document.getElementById('bedTap').onclick = () => {
+  if (night) return;
+  const tidy = toysAway === TOYS.length && clothesAway === CLOTHES.length;
+  if (!tidy) {
+    document.getElementById('msg').textContent = 'Put the toys and clothes away first! 🧸';
+    scene.querySelectorAll('.item:not(.away)').forEach(i => { i.classList.remove('hint'); void i.offsetWidth; i.classList.add('hint'); });
+    return;
+  }
+  if (bedStep >= 2) return;
+  bedStep++;
+  fluff();
+  if (bedStep === 2) ding();
+  drawRoom(); progress();
+};
+
+// ---------- decorating ----------
+function buildDecor() {
+  const box = document.getElementById('decor');
+  box.innerHTML = '';
+  const swRow = (label, field, set) => {
+    box.insertAdjacentHTML('beforeend', `<div class="lbl">${label}</div>`);
+    const row = document.createElement('div'); row.className = 'row';
+    Object.entries(set).forEach(([k, c]) => {
+      const b = document.createElement('button');
+      b.className = 'sw' + (look[field] === k ? ' on' : '');
+      b.setAttribute('aria-label', k);
+      if (c === 'none') b.textContent = '🚫';
+      else if (c === 'rainbow') b.style.background = 'linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)';
+      else b.style.background = c;
+      if (k === 'star') b.textContent = '★';
+      b.onclick = () => { look[field] = k; tone(700, 0, 0.1); drawRoom(); buildDecor(); };
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  };
+  swRow('Wall colour', 'wall', WALLS);
+  swRow('Blanket', 'blanket', BLANKETS);
+  swRow('Rug', 'rug', RUGS);
+  box.insertAdjacentHTML('beforeend', `<div class="lbl">Fun things (tap to add or take away)</div>`);
+  const row = document.createElement('div'); row.className = 'row';
+  EXTRAS.forEach(([k, em, name]) => {
+    const b = document.createElement('button');
+    b.className = 'tog' + (look.extras.includes(k) ? ' on' : '');
+    b.innerHTML = `<span class="em">${em}</span>${name}`;
+    b.onclick = () => {
+      look.extras = look.extras.includes(k) ? look.extras.filter(x => x !== k) : [...look.extras, k];
+      tone(800, 0, 0.1); drawRoom(); buildDecor();
+    };
+    row.appendChild(b);
+  });
+  box.appendChild(row);
+}
+
+// ---------- goodnight ----------
+let zTimer;
+function goodnight() {
+  night = true;
+  drawRoom();
+  lullaby();
+  document.getElementById('decor').style.display = 'none';
+  document.getElementById('night').style.display = 'none';
+  document.getElementById('msg').textContent = 'Goodnight, Rumi! Goodnight, Mira! Sweet dreams! 🌙💤';
+  scene.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  let n = 0;
+  zTimer = setInterval(() => {
+    const z = document.createElement('div');
+    z.className = 'zzz'; z.textContent = 'z';
+    z.style.left = (n % 2 ? 80 : 62) + '%'; z.style.top = '36%';
+    scene.appendChild(z);
+    setTimeout(() => z.remove(), 2500);
+    n++;
+  }, 700);
+  setTimeout(() => { document.getElementById('morning').style.display = 'inline-block'; }, 4000);
+}
+
+function newDay() {
+  clearInterval(zTimer);
+  night = false; toysAway = 0; clothesAway = 0; bedStep = 0;
+  document.getElementById('morning').style.display = 'none';
+  tone(523, 0, 0.2); tone(659, 0.15, 0.2); tone(784, 0.3, 0.3);
+  mess(); drawRoom(); progress();
+  document.getElementById('msg').textContent = 'Good morning! Oh no, the room is messy again! 🙈';
+}
+
+document.getElementById('night').onclick = goodnight;
+document.getElementById('morning').onclick = newDay;
+buildDecor(); mess(); drawRoom(); progress();
+document.getElementById('msg').textContent = 'Rumi and Mira are sleepy! Tidy the room first. 🧸';
+</script>
+</body>
+</html>
