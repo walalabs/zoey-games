@@ -109,10 +109,33 @@
   <div id="bedBtns" style="display:none">
     <button class="big" id="bedStep"></button>
   </div>
-  <button class="big grey" id="another" style="margin-top:14px;font-size:.95rem">🏠 Adopt a different puppy</button>
+  <div id="personHint" style="display:none;font-size:1.05rem;color:#9d174d;margin-top:10px">Make your own person in Dress Up, and they will come here to be the owner!</div>
+  <div style="margin-top:10px">
+    <a class="big" href="../dress-up/" style="display:inline-block;text-decoration:none;background:#db2777;box-shadow:0 5px 0 #9d174d;font-size:.95rem">👗 Change the owner</a>
+    <button class="big grey" id="another" style="font-size:.95rem">🏠 Adopt a different puppy</button>
+  </div>
 </div>
 
+<script src="../dress-up/doll.js"></script>
 <script>
+// ---------- the owner: the person made in Dress Up ----------
+let look, hasPerson = false;
+function loadPerson() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('dressUpLook2') || 'null'); } catch (e) {}
+  hasPerson = !!saved;
+  look = Object.assign({}, DEFAULT, saved || {});
+  if (!Array.isArray(look.extras)) look.extras = [];
+  ownerURL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 14 210 362">${defs()}${drawDoll()}</svg>`);
+}
+let ownerURL = '';
+// height h, feet at (x, footY); the doll is 210 wide by 362 tall
+function owner(x, footY, h, cls = '') {
+  const w = h * 210 / 362;
+  return `<image class="owner ${cls}" href="${ownerURL}" x="${x}" y="${footY - h}" width="${w}" height="${h}"/>`;
+}
+
 const PUPS = [
   { id: 'goldie', label: 'Golden', fur: '#e2a84b', dark: '#b97a2a', light: '#f6d8a4', ears: 'floppy' },
   { id: 'spots', label: 'Spotty', fur: '#fafafa', dark: '#2a2a2a', light: '#ffffff', ears: 'floppy', spots: true },
@@ -236,7 +259,7 @@ let meeting = null;
 function meet(p) {
   meeting = p; bark();
   document.getElementById('meetTitle').textContent = 'Woof! Hi there! 🐾';
-  document.getElementById('meetSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><path d="M0 0 L300 0" stroke="#e8c497"/><rect y="190" width="300" height="50" fill="#e8c497"/><g class="hop">${dogSitting(p, {}, 150, 104, 1)}</g>`;
+  document.getElementById('meetSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><path d="M0 0 L300 0" stroke="#e8c497"/><rect y="190" width="300" height="50" fill="#e8c497"/>${owner(14, 232, 218)}<g class="hop">${dogSitting(p, {}, 196, 104, 1)}</g>`;
   document.getElementById('msg2').textContent = 'Woof woof! Will you take me home? 🐾';
   show('meet');
 }
@@ -259,7 +282,7 @@ function named(n) {
   state.outfit = { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' };
   save(); yay();
   document.getElementById('certName').textContent = n;
-  document.getElementById('certSvg').innerHTML = `<rect width="300" height="240" fill="#fffdf5"/>${dogSitting(meeting, state.outfit, 150, 104, 1)}`;
+  document.getElementById('certSvg').innerHTML = `<rect width="300" height="240" fill="#fffdf5"/>${owner(20, 236, 226)}${dogSitting(meeting, state.outfit, 196, 104, 1)}`;
   show('certificate');
 }
 
@@ -271,7 +294,7 @@ function room(night) {
     <rect x="20" y="24" width="64" height="50" rx="5" fill="${night ? '#0e1a44' : '#9ad6ff'}" stroke="#fff" stroke-width="5"/><path d="M52 24 L52 74 M20 49 L84 49" stroke="#fff" stroke-width="3"/>
     ${night ? '<circle cx="70" cy="36" r="7" fill="#fff6c8"/><circle cx="73" cy="34" r="6" fill="#0e1a44"/><circle cx="32" cy="34" r="1.3" fill="#fff"/><circle cx="40" cy="64" r="1.3" fill="#fff"/>' : '<circle cx="70" cy="36" r="7" fill="#ffe066"/>'}
     <rect y="186" width="300" height="54" fill="${night ? '#6b5444' : '#d9b48a'}"/>
-    <g transform="translate(250 60)"><rect x="-14" y="0" width="28" height="22" rx="3" fill="#fff" stroke="#c9a227" stroke-width="3"/><text x="0" y="16" font-size="12" text-anchor="middle">🦴</text></g>`;
+    <g transform="translate(272 22)"><rect x="-14" y="0" width="28" height="22" rx="3" fill="#fff" stroke="#c9a227" stroke-width="3"/><text x="0" y="16" font-size="12" text-anchor="middle">🦴</text></g>`;
 }
 function bedShape() { return `<ellipse cx="160" cy="202" rx="92" ry="26" fill="#8b5cf6"/><ellipse cx="160" cy="196" rx="76" ry="18" fill="#c4b5fd"/>`; }
 
@@ -284,10 +307,11 @@ function drawHome() {
     if (bedStep === 0) s += dogSitting(p, state.outfit, 70, 96, 0.8);
     else s += dogSleeping(p, 170, 186);
     if (bedStep >= 2) s += `<path d="M108 190 Q160 170 236 186 L238 214 Q160 230 104 214 Z" fill="#f472b6"/><path d="M110 190 Q160 172 234 186 L235 194 Q160 180 110 198 Z" fill="#fff" opacity=".8"/>${[130, 160, 190, 215].map(x => `<circle cx="${x}" cy="206" r="3" fill="#fff" opacity=".7"/>`).join('')}`;
-    if (night) s += `<image href="../art/rumi.png" x="8" y="112" width="34" height="56"/><image href="../art/mira.png" x="258" y="112" width="34" height="56"/><rect width="300" height="240" fill="#0b1440" opacity=".3"/>`;
+    s += owner(226, 236, 140);
+    if (night) s += `<image href="../art/rumi.png" x="4" y="112" width="34" height="56"/><image href="../art/mira.png" x="38" y="112" width="34" height="56"/><rect width="300" height="240" fill="#0b1440" opacity=".3"/>`;
     svg.innerHTML = s;
   } else {
-    svg.innerHTML = room(false) + `<g id="dogG">${dogSitting(p, state.outfit, 150, 100, 1)}</g>`;
+    svg.innerHTML = room(false) + owner(22, 236, 222, 'ownerG') + `<g id="dogG">${dogSitting(p, state.outfit, 200, 100, 1)}</g>`;
   }
 }
 
@@ -381,14 +405,25 @@ document.getElementById('toDress').onclick = () => {
 document.getElementById('toBed').onclick = bedtime;
 document.getElementById('pet').onclick = () => {
   bark(); hearts();
-  const g = document.getElementById('dogG');
-  if (g) { g.classList.remove('hop'); void g.getBoundingClientRect(); g.classList.add('hop'); }
+  ['dogG', 'ownerG'].forEach(id => {
+    const g = document.querySelector('#homeSvg .' + id + ', #' + id);
+    if (g) { g.classList.remove('hop'); void g.getBoundingClientRect(); g.classList.add('hop'); }
+  });
   document.getElementById('msg').textContent = `${state.name} loves you! 💕`;
 };
 document.getElementById('another').onclick = () => { clearInterval(zTimer); show('shelter'); };
 
+loadPerson();
+document.getElementById('personHint').style.display = hasPerson ? 'none' : 'block';
 buildKennels(); buildNames();
 if (state.pup && state.name) goHome();
+// coming back from Dress Up with the Back button: show the new look
+window.addEventListener('pageshow', e => {
+  if (!e.persisted) return;
+  loadPerson();
+  document.getElementById('personHint').style.display = hasPerson ? 'none' : 'block';
+  if (state.pup && state.name) goHome();
+});
 </script>
 </body>
 </html>
