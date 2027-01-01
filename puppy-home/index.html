@@ -202,7 +202,7 @@ let meeting = null;
 function meet(p) {
   meeting = p; bark();
   document.getElementById('meetTitle').textContent = 'Woof! Hi there! 🐾';
-  document.getElementById('meetSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><path d="M0 0 L300 0" stroke="#e8c497"/><rect y="190" width="300" height="50" fill="#e8c497"/>${owner(14, 232, 218)}<g class="hop">${dogSitting(p, {}, 196, 104, 1)}</g>`;
+  document.getElementById('meetSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><path d="M0 0 L300 0" stroke="#e8c497"/><rect y="190" width="300" height="50" fill="#e8c497"/>${owner(14, 232, 218)}<g class="hop">${dogSitting(p, {}, 190, 146, 0.7)}</g>`;
   document.getElementById('msg2').textContent = 'Woof woof! Will you take me home? 🐾';
   show('meet');
 }
@@ -218,7 +218,7 @@ const MAKER = [
   ['beard', 'Face', [[false, '🙂', 'Plain'], [true, '🧔', 'Beard']]],
 ];
 function drawMaker() {
-  document.getElementById('makerSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><rect y="190" width="300" height="50" fill="#e8c497"/>${dogSitting(made, {}, 150, 104, 1)}`;
+  document.getElementById('makerSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><rect y="190" width="300" height="50" fill="#e8c497"/>${dogSitting(made, {}, 150, 118, 0.85)}`;
 }
 function buildMaker() {
   const box = document.getElementById('makerPanel');
@@ -257,7 +257,7 @@ function named(n) {
   state.outfit = { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' };
   save(); yay();
   document.getElementById('certName').textContent = n;
-  document.getElementById('certSvg').innerHTML = `<rect width="300" height="240" fill="#fffdf5"/>${owner(20, 236, 226)}${dogSitting(meeting, state.outfit, 196, 104, 1)}`;
+  document.getElementById('certSvg').innerHTML = `<rect width="300" height="240" fill="#fffdf5"/>${owner(20, 236, 226)}${dogSitting(meeting, state.outfit, 190, 146, 0.7)}`;
   show('certificate');
 }
 
@@ -279,14 +279,14 @@ function drawHome() {
   if (mode === 'bed') {
     const night = bedStep >= 3;
     let s = room(night) + bedShape();
-    if (bedStep === 0) s += dogSitting(p, state.outfit, 70, 96, 0.8);
-    else s += dogSleeping(p, 170, 186);
+    if (bedStep === 0) s += dogSitting(p, state.outfit, 70, 131, 0.6);
+    else s += `<g transform="translate(170 186) scale(.82) translate(-170 -186)">${dogSleeping(p, 170, 186)}</g>`;
     if (bedStep >= 2) s += `<path d="M108 190 Q160 170 236 186 L238 214 Q160 230 104 214 Z" fill="#f472b6"/><path d="M110 190 Q160 172 234 186 L235 194 Q160 180 110 198 Z" fill="#fff" opacity=".8"/>${[130, 160, 190, 215].map(x => `<circle cx="${x}" cy="206" r="3" fill="#fff" opacity=".7"/>`).join('')}`;
     s += owner(226, 236, 140);
     if (night) s += `<image href="../art/rumi.png" x="4" y="112" width="34" height="56"/><image href="../art/mira.png" x="38" y="112" width="34" height="56"/><rect width="300" height="240" fill="#0b1440" opacity=".3"/>`;
     svg.innerHTML = s;
   } else {
-    svg.innerHTML = room(false) + owner(22, 236, 222, 'ownerG') + `<g id="dogG">${dogSitting(p, state.outfit, 200, 100, 1)}</g>`;
+    svg.innerHTML = room(false) + owner(22, 236, 222, 'ownerG') + `<g id="dogG">${dogSitting(p, state.outfit, 196, 146, 0.7)}</g>`;
   }
 }
 
