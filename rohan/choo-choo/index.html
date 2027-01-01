@@ -15,29 +15,47 @@
   }
   h1 { margin: 4px 0 8px; font-size: 1.8rem; color: #1d6fb8; }
   #view { position: relative; width: min(96vw, 520px); height: 300px; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 20px rgba(40,80,120,.25); }
-  #bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #train { position: absolute; bottom: 52px; width: 150px; height: 74px; transition: left .35s ease-out; }
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #world { position: absolute; left: 0; top: 0; height: 300px; transition: transform .35s ease-out; }
+  #train { position: absolute; bottom: 52px; width: 150px; height: 74px; }
   #train.moving .wheel { animation: spin .35s linear; }
   .wheel { transform-box: fill-box; transform-origin: center; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #train.bump { animation: bump .18s linear 2; }
   @keyframes bump { 50% { transform: translateY(-3px); } }
+  .tbear { transform-box: fill-box; transform-origin: 50% 100%; }
+  #train.moving .tbear { animation: cheer .35s ease-in-out; }
+  @keyframes cheer { 50% { transform: translateY(-5px) scale(1.1); } }
   .puff { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.95); pointer-events: none; animation: puff 1.4s ease-out forwards; }
   @keyframes puff { to { transform: translate(-30px, -60px) scale(2.4); opacity: 0; } }
-  #bear { position: absolute; right: 8px; bottom: 112px; width: 92px; height: 100px; transform: translateY(260px); transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+  /* people and animals along the track */
+  .arm { transform-box: fill-box; transform-origin: 50% 100%; }
+  .wave .arm { animation: wave .35s ease-in-out 8 alternate; }
+  @keyframes wave { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  .bub { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+  .wave .bub { opacity: 1; transform: scale(1); }
+  .hopper { transform-box: fill-box; transform-origin: 50% 100%; }
+  .wave .hopper { animation: hop .3s ease-in-out 4; }
+  @keyframes hop { 50% { transform: translateY(-8px); } }
+  #cheerBub {
+    position: absolute; top: 14px; background: #fff; border-radius: 18px; padding: 6px 12px; font-size: 1.2rem; font-weight: 800; color: #9c4a12;
+    box-shadow: 0 3px 8px rgba(0,0,0,.2); transform: scale(0); transform-origin: 20% 100%; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); white-space: nowrap;
+  }
+  #cheerBub.up { transform: scale(1); }
+  #bear { position: absolute; right: 8px; bottom: 60px; width: 92px; height: 100px; transform: translateY(260px); transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
   #bear.up { transform: translateY(0); }
-  #bear .arm { transform-box: fill-box; transform-origin: 20% 90%; }
-  #bear.up .arm { animation: wave .5s ease-in-out infinite alternate; }
-  @keyframes wave { from { transform: rotate(-10deg); } to { transform: rotate(25deg); } }
+  #bear .barm { transform-box: fill-box; transform-origin: 20% 90%; }
+  #bear.up .barm { animation: bwave .5s ease-in-out infinite alternate; }
+  @keyframes bwave { from { transform: rotate(-10deg); } to { transform: rotate(25deg); } }
   #hello {
     position: absolute; right: 100px; top: 24px; background: #fff; border-radius: 22px; padding: 10px 16px; font-size: 1.6rem; font-weight: 800; color: #b8336f;
     box-shadow: 0 4px 10px rgba(0,0,0,.2); transform: scale(0); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1) .3s; transform-origin: 100% 100%;
   }
   #hello.up { transform: scale(1); }
-  .friend { position: absolute; bottom: 112px; height: 54px; border-radius: 8px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); transform-origin: 50% 100%; }
-  .friend.jump { animation: jump .35s 4; }
-  @keyframes jump { 50% { transform: translateY(-18px) rotate(-6deg); } }
-  #pad { display: flex; gap: 22px; margin-top: 18px; }
+  #trip { display: flex; gap: 3px; margin-top: 10px; }
+  #trip span { width: 12px; height: 12px; border-radius: 50%; background: #cfe3f3; }
+  #trip span.on { background: #2fa52f; }
+  #pad { display: flex; gap: 22px; margin-top: 14px; }
   .go {
     width: 130px; height: 120px; border: none; border-radius: 30px; font-size: 4rem; color: #fff; cursor: pointer; padding: 0;
     background: #ff9f1c; box-shadow: 0 8px 0 #c06f00; font-family: inherit;
@@ -57,29 +75,13 @@
 <a href="../" style="align-self:flex-start;background:#fff;color:#c23b7c;text-decoration:none;font-family:inherit;font-size:1rem;font-weight:bold;padding:6px 12px;border-radius:16px;box-shadow:0 3px 0 #f2b5d4">🏠 Rohan's games</a>
 <h1>🚂 Choo-Choo for Rohan</h1>
 <div id="view">
-  <svg id="bg" viewBox="0 0 520 300" preserveAspectRatio="xMinYMid slice">
-    <defs><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
-    <rect width="520" height="300" fill="url(#sky)"/>
+  <svg id="sky" viewBox="0 0 520 300" preserveAspectRatio="xMinYMid slice">
+    <defs><linearGradient id="skyG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
+    <rect width="520" height="300" fill="url(#skyG)"/>
     <circle cx="70" cy="56" r="28" fill="#ffe66d"/>
     <g fill="#fff"><ellipse cx="220" cy="54" rx="34" ry="14"/><ellipse cx="244" cy="44" rx="22" ry="14"/><ellipse cx="380" cy="80" rx="30" ry="12"/><ellipse cx="400" cy="72" rx="18" ry="11"/></g>
-    <path d="M0 210 Q90 150 180 200 Q270 160 360 205 Q440 165 520 200 L520 300 L0 300 Z" fill="#7cc36a"/>
-    <path d="M0 236 L520 236 L520 300 L0 300 Z" fill="#5fae4f"/>
-    <g fill="#6b4a2e">
-      <rect x="10" y="244" width="10" height="12" rx="1"/><rect x="34" y="244" width="10" height="12" rx="1"/><rect x="58" y="244" width="10" height="12" rx="1"/><rect x="82" y="244" width="10" height="12" rx="1"/>
-      <rect x="106" y="244" width="10" height="12" rx="1"/><rect x="130" y="244" width="10" height="12" rx="1"/><rect x="154" y="244" width="10" height="12" rx="1"/><rect x="178" y="244" width="10" height="12" rx="1"/>
-      <rect x="202" y="244" width="10" height="12" rx="1"/><rect x="226" y="244" width="10" height="12" rx="1"/><rect x="250" y="244" width="10" height="12" rx="1"/><rect x="274" y="244" width="10" height="12" rx="1"/>
-      <rect x="298" y="244" width="10" height="12" rx="1"/><rect x="322" y="244" width="10" height="12" rx="1"/><rect x="346" y="244" width="10" height="12" rx="1"/><rect x="370" y="244" width="10" height="12" rx="1"/>
-      <rect x="394" y="244" width="10" height="12" rx="1"/><rect x="418" y="244" width="10" height="12" rx="1"/><rect x="442" y="244" width="10" height="12" rx="1"/><rect x="466" y="244" width="10" height="12" rx="1"/>
-      <rect x="490" y="244" width="10" height="12" rx="1"/>
-    </g>
-    <rect x="0" y="245" width="520" height="3" fill="#8b929c"/><rect x="0" y="252" width="520" height="3" fill="#8b929c"/>
-    <g transform="translate(150 196)"><rect x="-3" y="-16" width="6" height="18" fill="#7a4a24"/><circle cx="0" cy="-26" r="15" fill="#3f8f3a"/></g>
-    <g transform="translate(300 192)"><rect x="-3" y="-16" width="6" height="18" fill="#7a4a24"/><circle cx="0" cy="-26" r="15" fill="#4ea548"/></g>
-    <g transform="translate(486 248)"><rect x="-3" y="-34" width="6" height="34" fill="#c8102e"/><circle cx="0" cy="-40" r="9" fill="#ffd166" stroke="#c8102e" stroke-width="3"/></g>
-    <g font-size="16"><text x="230" y="230">🌼</text><text x="90" y="232">🌷</text><text x="380" y="228">🌼</text></g>
   </svg>
-  <img class="friend" src="../../art/rumi.png" alt="Rumi" style="left:6px">
-  <img class="friend" src="../../art/mira.png" alt="Mira" style="left:46px">
+  <svg id="world" xmlns="http://www.w3.org/2000/svg"></svg>
   <div id="bear">
     <svg viewBox="0 0 120 130" style="width:100%;height:100%">
       <ellipse cx="60" cy="104" rx="34" ry="28" fill="#9c6b3f"/><ellipse cx="60" cy="108" rx="20" ry="17" fill="#d9b48a"/>
@@ -93,13 +95,20 @@
       <circle cx="48.5" cy="44.5" r="1.5" fill="#fff"/><circle cx="74.5" cy="44.5" r="1.5" fill="#fff"/>
       <circle cx="38" cy="60" r="5" fill="#ff9fbf" opacity=".6"/><circle cx="82" cy="60" r="5" fill="#ff9fbf" opacity=".6"/>
       <ellipse cx="30" cy="104" rx="10" ry="14" fill="#9c6b3f"/>
-      <g class="arm"><ellipse cx="96" cy="80" rx="10" ry="17" fill="#9c6b3f" transform="rotate(-30 96 80)"/><circle cx="104" cy="66" r="9" fill="#9c6b3f"/></g>
+      <g class="barm"><ellipse cx="96" cy="80" rx="10" ry="17" fill="#9c6b3f" transform="rotate(-30 96 80)"/><circle cx="104" cy="66" r="9" fill="#9c6b3f"/></g>
     </svg>
   </div>
   <div id="hello">Hello Rohan! 👋</div>
   <svg id="train" viewBox="0 0 150 74">
     <rect x="2" y="26" width="52" height="34" rx="5" fill="#4aa8ff" stroke="rgba(0,0,0,.2)"/><rect x="0" y="22" width="56" height="6" rx="3" fill="#33334a"/>
-    <rect x="10" y="32" width="34" height="18" rx="4" fill="#e6f6ff"/><text x="27" y="47" font-size="15" text-anchor="middle">🧸</text>
+    <rect x="10" y="32" width="34" height="18" rx="4" fill="#e6f6ff"/>
+    <g class="tbear">
+      <ellipse cx="13" cy="33" rx="3.5" ry="5" fill="#9c6b3f" transform="rotate(-25 13 33)"/><ellipse cx="41" cy="33" rx="3.5" ry="5" fill="#9c6b3f" transform="rotate(25 41 33)"/>
+      <circle cx="20" cy="31" r="4" fill="#9c6b3f"/><circle cx="34" cy="31" r="4" fill="#9c6b3f"/>
+      <circle cx="27" cy="40" r="9.5" fill="#a8774a"/><ellipse cx="27" cy="44.5" rx="4.6" ry="3.4" fill="#e6c49c"/>
+      <circle cx="23.5" cy="38" r="1.4" fill="#2a1a10"/><circle cx="30.5" cy="38" r="1.4" fill="#2a1a10"/><ellipse cx="27" cy="43.2" rx="1.6" ry="1.2" fill="#2a1a10"/>
+      <path d="M24.5 46 Q27 48.5 29.5 46" stroke="#2a1a10" stroke-width="1" fill="none"/>
+    </g>
     <path d="M54 52 L62 52" stroke="#555" stroke-width="3"/>
     <rect x="62" y="16" width="30" height="44" rx="4" fill="#ef4444" stroke="rgba(0,0,0,.2)"/><rect x="58" y="12" width="38" height="6" rx="3" fill="#26262b"/>
     <rect x="67" y="22" width="20" height="16" rx="3" fill="#e6f6ff"/>
@@ -112,7 +121,9 @@
     <g class="wheel"><circle cx="106" cy="64" r="9" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M99 64 L113 64 M106 57 L106 71" stroke="#ffd166" stroke-width="1.5"/></g>
     <g class="wheel"><circle cx="132" cy="64" r="9" fill="#26262b" stroke="#ffd166" stroke-width="2"/><path d="M125 64 L139 64 M132 57 L132 71" stroke="#ffd166" stroke-width="1.5"/></g>
   </svg>
+  <div id="cheerBub"></div>
 </div>
+<div id="trip"></div>
 <div id="pad">
   <button class="go" id="left" aria-label="back">&#9664;&#xFE0E;</button>
   <button class="go right" id="right" aria-label="go">&#9654;&#xFE0E;</button>
@@ -120,16 +131,191 @@
 <button id="again" aria-label="again">🔁</button>
 
 <script>
-const STEPS = 8;
-let pos = 0, done = false;
-const view = document.getElementById('view'), train = document.getElementById('train');
+const STEP = 110, BASE = 236, TRAIN_X = 10;
+const view = document.getElementById('view'), train = document.getElementById('train'), world = document.getElementById('world');
 
-function layout() {
+// ---------- who and what Rohan passes, one per step ----------
+const P = {
+  boy:     { skin: '#f1c7a3', hair: 'cap', hairC: '#5a3a1e', capC: '#2f7fd8', shirt: '#f59e0b', pants: '#2f4f7f', s: .78 },
+  mom:     { skin: '#d39a6a', hair: 'long', hairC: '#2a1a12', shirt: '#e0457b', pants: '#34344a', s: 1 },
+  grandpa: { skin: '#f6d0b1', hair: 'bald', hairC: '#d9d9d9', shirt: '#6b8e5a', pants: '#6b5a44', s: 1, glasses: true },
+  girl:    { skin: '#8d5a36', hair: 'bun', hairC: '#1c1a19', shirt: '#a855f7', dress: true, s: .78 },
+  man:     { skin: '#6b4128', hair: 'short', hairC: '#1c1a19', shirt: '#22a06b', pants: '#2a2a33', s: 1.04, beard: true },
+  shop:    { skin: '#eab68f', hair: 'curly', hairC: '#b5452a', shirt: '#ffffff', pants: '#3b5b8a', s: .98, apron: true },
+  kid:     { skin: '#b57a4e', hair: 'short', hairC: '#2a1a12', shirt: '#ef4444', pants: '#1e3a6e', s: .74, balloon: true },
+  walker:  { skin: '#fde3cf', hair: 'pony', hairC: '#e3c27a', shirt: '#3b82f6', pants: '#26262b', s: .98, dog: true },
+  grandma: { skin: '#d39a6a', hair: 'bun', hairC: '#e6e6e6', shirt: '#c084fc', dress: true, s: .96, glasses: true },
+};
+const ITEMS = [
+  null,
+  { kind: 'person', who: P.boy, bub: 'Hi!', say: 'Hi Rohan!' },
+  { kind: 'house', wall: '#ffd166', roof: '#d1495b', door: '#7a4a24' },
+  { kind: 'farm', bub: 'Moo!', say: 'Moo!' },
+  { kind: 'person', who: P.mom, bub: 'Hello!', say: 'Hello Rohan!' },
+  { kind: 'house', wall: '#9ad0f5', roof: '#7a4a24', door: '#d1495b', chimney: true, cheer: 'Go, Rohan, go!' },
+  { kind: 'person', who: P.grandpa, bub: 'Choo choo!', say: 'Choo choo!' },
+  { kind: 'pond', bub: 'Quack!', say: 'Quack quack!' },
+  { kind: 'tall', wall: '#f4a6c8' },
+  { kind: 'person', who: P.girl, bub: 'Hi!', say: 'Hi Rohan!' },
+  { kind: 'sheep', bub: 'Baa!', say: 'Baa!' },
+  { kind: 'house', wall: '#a7e3b0', roof: '#5a6470', door: '#ffd166', cheer: 'Yay! Keep going!' },
+  { kind: 'person', who: P.man, bub: 'Wow!', say: 'Wow, a big train!' },
+  { kind: 'toyshop', who: P.shop, bub: 'Hello!', say: 'Hello Rohan!' },
+  { kind: 'house', wall: '#ffb870', roof: '#7d4bc4', door: '#ffffff', chimney: true },
+  { kind: 'person', who: P.kid, bub: 'Yay!', say: 'Yay, Rohan!' },
+  { kind: 'house', wall: '#f5f5f5', roof: '#2f7fd8', door: '#2f855a', cheer: 'Almost there!' },
+  { kind: 'person', who: P.walker, bub: 'Woof!', say: 'Woof woof! Hi Rohan!' },
+  { kind: 'house', wall: '#e8d5b0', roof: '#c8102e', door: '#5a3218' },
+  { kind: 'person', who: P.grandma, bub: 'Hello!', say: 'Hello, Rohan!' },
+  { kind: 'station' },
+];
+const STEPS = ITEMS.length - 1;
+let pos = 0, done = false, tw = 150, W = 0;
+const itemX = k => TRAIN_X + tw + 46 + STEP * k;
+
+// ---------- drawing ----------
+function bubble(text, x, y) {
+  const w = Math.max(44, text.length * 9 + 18);
+  return `<g class="bub"><rect x="${x - w / 2}" y="${y - 24}" width="${w}" height="24" rx="12" fill="#fff" stroke="#e5d5c5"/><path d="M${x - 4} ${y} L${x} ${y + 7} L${x + 4} ${y} Z" fill="#fff"/>`
+    + `<text x="${x}" y="${y - 7}" text-anchor="middle" font-size="14" font-weight="800" fill="#b8336f" font-family="sans-serif">${text}</text></g>`;
+}
+function hair(o) {
+  const c = o.hairC, cap = `M-11 -60 Q-12 -72 0 -72 Q12 -72 11 -60 Q6 -66 0 -65 Q-6 -66 -11 -60 Z`;
+  if (o.hair === 'long') return `<path d="M-12 -58 Q-14 -74 0 -73 Q14 -74 12 -58 L13 -42 L7 -42 L7 -60 Q0 -66 -7 -60 L-7 -42 L-13 -42 Z" fill="${c}"/>`;
+  if (o.hair === 'bun') return `<circle cx="0" cy="-74" r="6" fill="${c}"/><path d="${cap}" fill="${c}"/>`;
+  if (o.hair === 'pony') return `<ellipse cx="12" cy="-62" rx="4" ry="8" fill="${c}"/><path d="${cap}" fill="${c}"/>`;
+  if (o.hair === 'bald') return `<circle cx="-10.5" cy="-62" r="3.2" fill="${c}"/><circle cx="10.5" cy="-62" r="3.2" fill="${c}"/>`;
+  if (o.hair === 'curly') return [-10, -5, 0, 5, 10].map((x, i) => `<circle cx="${x}" cy="${-67 - (i % 2) * 3 + Math.abs(x) * .25}" r="5" fill="${c}"/>`).join('');
+  if (o.hair === 'cap') return `<path d="${cap}" fill="${c}"/><path d="M-11.5 -62 Q0 -78 11.5 -62 Z" fill="${o.capC}"/><rect x="2" y="-64" width="16" height="3.5" rx="1.5" fill="${o.capC}"/>`;
+  return `<path d="${cap}" fill="${c}"/>`;
+}
+function person(o) {
+  let s = `<g transform="scale(${o.s})">`;
+  if (o.balloon) s += `<path d="M15 -68 Q20 -90 14 -108" stroke="#777" stroke-width="1" fill="none"/><ellipse cx="14" cy="-118" rx="10" ry="12" fill="#ff5a8a"/><ellipse cx="10" cy="-122" rx="3" ry="4" fill="#fff" opacity=".5"/>`;
+  if (o.dress) s += `<rect x="-8" y="-22" width="6" height="22" rx="3" fill="${o.skin}"/><rect x="2" y="-22" width="6" height="22" rx="3" fill="${o.skin}"/><path d="M-15 -18 L15 -18 L10 -48 L-10 -48 Z" fill="${o.shirt}"/>`;
+  else s += `<rect x="-9" y="-24" width="7.5" height="24" rx="3" fill="${o.pants}"/><rect x="1.5" y="-24" width="7.5" height="24" rx="3" fill="${o.pants}"/><rect x="-12" y="-48" width="24" height="28" rx="8" fill="${o.shirt}" stroke="rgba(0,0,0,.12)"/>`;
+  if (o.apron) s += `<path d="M-8 -44 L8 -44 L10 -20 L-10 -20 Z" fill="#60a5fa"/>`;
+  s += `<ellipse cx="-5" cy="0" rx="5.5" ry="2.6" fill="#333"/><ellipse cx="5" cy="0" rx="5.5" ry="2.6" fill="#333"/>`;
+  s += `<rect x="-18" y="-46" width="6" height="22" rx="3" fill="${o.shirt}" transform="rotate(8 -15 -46)"/><circle cx="-17.5" cy="-24" r="3.6" fill="${o.skin}"/>`;
+  s += `<g class="arm"><rect x="12" y="-66" width="6" height="22" rx="3" fill="${o.shirt}"/><circle cx="15" cy="-67" r="4" fill="${o.skin}"/></g>`;
+  s += `<circle cx="0" cy="-59" r="11" fill="${o.skin}"/>`;
+  if (o.beard) s += `<path d="M-10 -58 Q-10 -45 0 -45 Q10 -45 10 -58 Q6 -52 0 -52 Q-6 -52 -10 -58 Z" fill="${o.hairC}"/>`;
+  s += `<circle cx="-4" cy="-60" r="1.6" fill="#222"/><circle cx="4" cy="-60" r="1.6" fill="#222"/><path d="M-4 -55 Q0 -51.5 4 -55" stroke="#222" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  s += `<circle cx="-7" cy="-56" r="2" fill="#ff8fab" opacity=".5"/><circle cx="7" cy="-56" r="2" fill="#ff8fab" opacity=".5"/>`;
+  if (o.glasses) s += `<circle cx="-4" cy="-60" r="3.4" fill="none" stroke="#333" stroke-width="1"/><circle cx="4" cy="-60" r="3.4" fill="none" stroke="#333" stroke-width="1"/><path d="M-.6 -60 L.6 -60" stroke="#333"/>`;
+  s += hair(o) + `</g>`;
+  if (o.dog) s += `<g class="hopper" transform="translate(28 0)"><path d="M10 -14 Q18 -20 16 -26" stroke="#a0662f" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="2" cy="-11" rx="11" ry="6.5" fill="#c68642"/>`
+    + `<rect x="-7" y="-7" width="3.5" height="7" fill="#c68642"/><rect x="6" y="-7" width="3.5" height="7" fill="#c68642"/><circle cx="-10" cy="-17" r="6.5" fill="#c68642"/><ellipse cx="-13" cy="-19" rx="2.6" ry="5" fill="#8a5a2b"/>`
+    + `<circle cx="-11.5" cy="-18" r="1.1" fill="#222"/><circle cx="-16" cy="-15.5" r="1.4" fill="#222"/></g>`;
+  return s;
+}
+function house(it) {
+  let s = '';
+  if (it.chimney) s += `<rect x="16" y="-96" width="10" height="22" fill="#8a5a44"/>`;
+  s += `<rect x="-34" y="-58" width="68" height="58" fill="${it.wall}" stroke="rgba(0,0,0,.15)"/><path d="M-42 -56 L0 -94 L42 -56 Z" fill="${it.roof}"/>`;
+  s += `<rect x="-8" y="-28" width="16" height="28" rx="2" fill="${it.door}"/><circle cx="4" cy="-14" r="1.5" fill="#f2c230"/>`;
+  s += [-24, 12].map(x => `<rect x="${x}" y="-48" width="13" height="12" fill="#dff3ff" stroke="#fff" stroke-width="2"/>`).join('');
+  s += `<circle cx="0" cy="-72" r="6" fill="#dff3ff" stroke="#fff" stroke-width="2"/>`;
+  return s;
+}
+function tall(it) {
+  let s = `<rect x="-30" y="-116" width="60" height="116" fill="${it.wall}" stroke="rgba(0,0,0,.15)"/><rect x="-33" y="-120" width="66" height="6" fill="#8a6a7a"/>`;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) s += `<rect x="${-22 + c * 17}" y="${-108 + r * 19}" width="10" height="11" fill="${(r + c) % 3 ? '#dff3ff' : '#fff2a8'}"/>`;
+  return s + `<rect x="-8" y="-20" width="16" height="20" fill="#5a3a4a"/>`;
+}
+function farm() {
+  return `<rect x="-58" y="-60" width="46" height="60" fill="#c8102e"/><path d="M-62 -58 L-35 -84 L-8 -58 Z" fill="#7a0d1e"/>`
+    + `<rect x="-47" y="-32" width="24" height="32" fill="#fff"/><path d="M-47 -32 L-23 0 M-23 -32 L-47 0" stroke="#c8102e" stroke-width="3"/>`
+    + `<g class="hopper"><path d="M4 -26 Q-4 -20 -2 -12" stroke="#333" stroke-width="1.5" fill="none"/>`
+    + [6, 12, 28, 34].map(x => `<rect x="${x}" y="-16" width="4.5" height="16" fill="#fff" stroke="#333" stroke-width=".8"/>`).join('')
+    + `<ellipse cx="20" cy="-24" rx="19" ry="12" fill="#fff" stroke="#333" stroke-width=".8"/><ellipse cx="14" cy="-27" rx="6" ry="4" fill="#222"/><ellipse cx="26" cy="-19" rx="5" ry="3" fill="#222"/>`
+    + `<path d="M38 -38 L36 -44 M48 -38 L50 -44" stroke="#c9b27a" stroke-width="2.5" stroke-linecap="round"/>`
+    + `<ellipse cx="43" cy="-30" rx="9" ry="8.5" fill="#fff" stroke="#333" stroke-width=".8"/><ellipse cx="45" cy="-25" rx="6.5" ry="4.2" fill="#f7b2c4"/>`
+    + `<circle cx="40" cy="-33" r="1.4" fill="#222"/><circle cx="46" cy="-33" r="1.4" fill="#222"/></g>`;
+}
+function pond() {
+  let s = `<ellipse cx="0" cy="-6" rx="50" ry="10" fill="#58b4e8"/><ellipse cx="-10" cy="-8" rx="20" ry="3" fill="#a9dcf7" opacity=".7"/>`;
+  s += `<path d="M44 -4 L42 -26 M48 -4 L50 -24 M-46 -4 L-47 -22" stroke="#3f8f3a" stroke-width="2"/><ellipse cx="42" cy="-28" rx="2" ry="5" fill="#7a4a24"/>`;
+  s += `<g class="hopper">` + [[-22, -8], [4, -10], [26, -7]].map(([x, y], i) => {
+    const sc = i === 1 ? 1 : .7;
+    return `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="0" rx="9" ry="6" fill="#ffd93b"/><circle cx="6" cy="-7" r="5" fill="#ffd93b"/><path d="M10 -8 L15 -6 L10 -5 Z" fill="#f08c00"/><circle cx="7" cy="-8" r="1" fill="#222"/></g>`;
+  }).join('') + `</g>`;
+  return s;
+}
+function sheep() {
+  return `<g class="hopper">` + [[-20, 1], [20, .8]].map(([x, sc]) => {
+    let s = `<g transform="translate(${x} 0) scale(${sc})">`;
+    s += [-8, 6].map(l => `<rect x="${l}" y="-12" width="4" height="12" fill="#333"/>`).join('');
+    s += [[-10, -20], [-2, -25], [6, -20], [-4, -15], [4, -15], [10, -22], [-12, -14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="8" fill="#fafafa" stroke="#ddd" stroke-width=".6"/>`).join('');
+    s += `<ellipse cx="17" cy="-25" rx="6" ry="7" fill="#333"/><circle cx="19" cy="-27" r="1.2" fill="#fff"/>`;
+    return s + `</g>`;
+  }).join('') + `</g>`;
+}
+function toyshop(it) {
+  let s = `<rect x="-52" y="-72" width="74" height="72" fill="#ffe5b4" stroke="rgba(0,0,0,.15)"/>`;
+  for (let i = 0; i < 6; i++) s += `<path d="M${-54 + i * 13} -72 L${-41 + i * 13} -72 L${-41 + i * 13} -60 Q${-47.5 + i * 13} -54 ${-54 + i * 13} -60 Z" fill="${i % 2 ? '#fff' : '#e63946'}"/>`;
+  s += `<rect x="-46" y="-50" width="36" height="26" fill="#dff3ff" stroke="#fff" stroke-width="2"/><text x="-28" y="-31" text-anchor="middle" font-size="14">🧸🚗</text>`;
+  s += `<rect x="-2" y="-34" width="16" height="34" fill="#8b5a2b"/>`;
+  return s + `<g transform="translate(44 0)">${person(it.who)}</g>`;
+}
+function station() {
+  let s = `<rect x="-50" y="-10" width="${W + 120}" height="10" fill="#b8b8c4"/><rect x="-50" y="-12" width="${W + 120}" height="3" fill="#ffd166"/>`;
+  s += [[0, '#ff5a8a'], [22, '#ffd93b'], [42, '#4aa8ff'], [62, '#2fa52f']].map(([x, c], i) => `<path d="M${x} -12 Q${x + 4} -60 ${x + (i % 2 ? 6 : -4)} -92" stroke="#777" stroke-width="1" fill="none"/><ellipse cx="${x + (i % 2 ? 6 : -4)}" cy="${-104 + (i % 2) * 8}" rx="11" ry="13" fill="${c}"/>`).join('');
+  s += `<path d="M-40 -150 Q${(W + 40) / 2} -120 ${W + 40} -150" stroke="#888" stroke-width="1.2" fill="none"/>`;
+  for (let x = -30; x < W + 40; x += 22) s += `<path d="M${x} ${-148 + 0} L${x + 14} -148 L${x + 7} -134 Z" fill="${['#e63946', '#ffd166', '#4aa8ff', '#2fa52f'][Math.abs(x / 22 | 0) % 4]}" transform="translate(0 ${Math.sin((x + 40) / (W + 80) * Math.PI) * 18})"/>`;
+  return s;
+}
+function tree(x, y, sc, c) {
+  return `<g transform="translate(${x} ${y}) scale(${sc})"><rect x="-3" y="-18" width="6" height="18" fill="#7a4a24"/><circle cx="0" cy="-28" r="14" fill="${c}"/><circle cx="-8" cy="-22" r="9" fill="${c}"/><circle cx="8" cy="-22" r="9" fill="${c}"/></g>`;
+}
+
+function buildWorld() {
+  const ww = itemX(STEPS) + W + 80;
+  world.setAttribute('width', ww); world.setAttribute('viewBox', `0 0 ${ww} 300`);
+  let s = '';
+  // far hills
+  let hills = 'M0 210';
+  for (let x = 0; x < ww; x += 180) hills += ` Q${x + 90} ${150 + (x / 180 % 3) * 10} ${x + 180} ${200 + (x / 180 % 2) * 6}`;
+  s += `<path d="${hills} L${ww} 300 L0 300 Z" fill="#7cc36a"/>`;
+  for (let k = 0; k <= STEPS; k++) s += tree(itemX(k) - STEP / 2, 214, .75, k % 2 ? '#3f8f3a' : '#4ea548');
+  s += `<rect x="0" y="${BASE}" width="${ww}" height="${300 - BASE}" fill="#5fae4f"/>`;
+  // flowers
+  for (let x = 30; x < ww; x += 97) s += `<circle cx="${x}" cy="${BASE + 44 + (x % 3) * 4}" r="3" fill="${['#fff', '#ffd93b', '#ff8fab'][x % 3]}"/>`;
+  // start flag
+  s += `<g transform="translate(${TRAIN_X + 6} ${BASE})"><rect x="-2" y="-60" width="4" height="60" fill="#777"/><path d="M2 -60 L26 -52 L2 -44 Z" fill="#2fa52f"/></g>`;
+  // the things along the way
+  ITEMS.forEach((it, k) => {
+    if (!it) return;
+    const x = itemX(k);
+    let g = '', bub = it.bub ? bubble(it.bub, 0, -96) : '';
+    if (it.kind === 'person') { g = person(it.who); if (it.who.balloon) bub = bubble(it.bub, -14, -100); }
+    if (it.kind === 'house') g = house(it);
+    if (it.kind === 'tall') g = tall(it);
+    if (it.kind === 'farm') { g = farm(); bub = bubble(it.bub, 40, -50); }
+    if (it.kind === 'pond') { g = pond(); bub = bubble(it.bub, 4, -26); }
+    if (it.kind === 'sheep') { g = sheep(); bub = bubble(it.bub, 0, -42); }
+    if (it.kind === 'toyshop') { g = toyshop(it); bub = bubble(it.bub, 44, -96); }
+    if (it.kind === 'station') g = station();
+    s += `<g id="item${k}" transform="translate(${x} ${BASE})">${g}${bub}</g>`;
+  });
+  // track
+  let sleepers = '';
+  for (let x = 6; x < ww; x += 24) sleepers += `<rect x="${x}" y="244" width="10" height="12" rx="1"/>`;
+  s += `<g fill="#6b4a2e">${sleepers}</g><rect x="0" y="245" width="${ww}" height="3" fill="#8b929c"/><rect x="0" y="252" width="${ww}" height="3" fill="#8b929c"/>`;
+  world.innerHTML = s;
+}
+
+function buildTrip() {
+  document.getElementById('trip').innerHTML = [...Array(STEPS)].map((_, i) => `<span class="${i < pos ? 'on' : ''}"></span>`).join('');
+}
+
+function layout(rebuild) {
   const w = view.clientWidth;
-  const tw = Math.min(150, w * 0.32);
-  train.style.width = tw + 'px'; train.style.height = (tw * 74 / 150) + 'px';
-  const start = 8, end = w - tw - 8;
-  train.style.left = (start + (end - start) * pos / STEPS) + 'px';
+  tw = Math.min(150, w * 0.32);
+  train.style.width = tw + 'px'; train.style.height = (tw * 74 / 150) + 'px'; train.style.left = TRAIN_X + 'px';
+  document.getElementById('cheerBub').style.left = (TRAIN_X + 4) + 'px';
+  if (rebuild || w !== W) { W = w; buildWorld(); }
+  world.style.transform = `translateX(${-pos * STEP}px)`;
 }
 
 // ---------- sounds ----------
@@ -177,6 +363,27 @@ function puff() {
   setTimeout(() => p.remove(), 1500);
 }
 
+let cheerTimer;
+function bearCheer(text) {
+  const b = document.getElementById('cheerBub');
+  b.textContent = '🐻 ' + text; b.classList.add('up');
+  clearTimeout(cheerTimer); cheerTimer = setTimeout(() => b.classList.remove('up'), 1800);
+  speak(text);
+}
+
+function arriveAt(k) {
+  const it = ITEMS[k];
+  if (!it) return;
+  if (it.say) {
+    const g = document.getElementById('item' + k);
+    g.classList.remove('wave'); void g.getBoundingClientRect(); g.classList.add('wave');
+    setTimeout(() => g.classList.remove('wave'), 3000);
+    tone(660, 0.15, 0.15, 'triangle', 0.1); tone(880, 0.3, 0.2, 'triangle', 0.1);
+    setTimeout(() => speak(it.say), 250);
+  }
+  if (it.cheer) setTimeout(() => bearCheer(it.cheer), 250);
+}
+
 function move(d) {
   if (done) return;
   const next = Math.max(0, Math.min(STEPS, pos + d));
@@ -184,7 +391,9 @@ function move(d) {
   pos = next;
   chuff(); puff();
   train.classList.remove('moving', 'bump'); void train.offsetWidth; train.classList.add('moving', 'bump');
-  layout();
+  layout(); buildTrip();
+  if (pos === 1 && d > 0) bearCheer('Go, Rohan!');
+  else arriveAt(pos);
   if (pos === STEPS) arrive();
 }
 
@@ -194,7 +403,6 @@ function arrive() {
   setTimeout(() => {
     document.getElementById('bear').classList.add('up');
     document.getElementById('hello').classList.add('up');
-    document.querySelectorAll('.friend').forEach(f => { f.classList.remove('jump'); void f.offsetWidth; f.classList.add('jump'); });
     speak('Hello Rohan!');
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3 + i * 0.14, 0.3, 'triangle', 0.14));
     for (let i = 0; i < 22; i++) {
@@ -218,7 +426,7 @@ function reset() {
   document.getElementById('hello').classList.remove('up');
   document.getElementById('pad').style.display = 'flex';
   document.getElementById('again').style.display = 'none';
-  layout(); whistle();
+  layout(); buildTrip(); whistle();
 }
 
 document.getElementById('right').onclick = () => move(1);
@@ -228,8 +436,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
 });
-window.addEventListener('resize', layout);
-train.style.transition = 'none'; layout(); void train.offsetWidth; train.style.transition = '';
+window.addEventListener('resize', () => layout());
+world.style.transition = 'none'; layout(true); buildTrip(); void world.getBoundingClientRect(); world.style.transition = '';
 </script>
 </body>
 </html>
