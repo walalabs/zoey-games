@@ -123,6 +123,7 @@
   </svg>
   <div id="cheerBub"></div>
 </div>
+<button id="music" aria-label="music on or off" style="position:absolute;top:12px;right:12px;width:52px;height:52px;border:none;border-radius:50%;background:#fff;font-size:1.6rem;box-shadow:0 3px 0 #b9d3ea;cursor:pointer">🎵</button>
 <div id="trip"></div>
 <div id="pad">
   <button class="go" id="left" aria-label="back">&#9664;&#xFE0E;</button>
@@ -342,6 +343,42 @@ function chuff() {
     }
   } catch (e) {}
 }
+// ---------- music: a bouncy train tune, made up for Rohan ----------
+// notes in semitones from C5 (null = rest), eighth notes
+const TUNE = [0, 4, 7, 4, 9, 7, 4, null, 2, 5, 9, 5, 7, null, 4, null,
+              0, 4, 7, 4, 9, 7, 12, null, 11, 7, 9, 7, 4, 2, 0, null];
+const BASS = [-12, -5, -12, -5, -10, -3, -5, -8];  // one per half bar
+let musicOn = true, musicTimer = null, beat = 0, nextT = 0;
+const hz = s => 523.25 * Math.pow(2, s / 12);
+function musicNote(f, t, d, type, v) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function startMusic() {
+  if (!musicOn || musicTimer) return;
+  try {
+    const a = audio(), step = 60 / 140 / 2;
+    nextT = a.currentTime + 0.1;
+    musicTimer = setInterval(() => {
+      while (nextT < a.currentTime + 0.3) {
+        const n = TUNE[beat % TUNE.length];
+        if (n !== null) musicNote(hz(n), nextT, step * 0.9, 'square', 0.018);
+        if (beat % 4 === 0) musicNote(hz(BASS[(beat / 4) % BASS.length]), nextT, step * 1.8, 'triangle', 0.06);
+        if (beat % 2 === 1) musicNote(1800, nextT, 0.03, 'triangle', 0.012);
+        beat++; nextT += step;
+      }
+    }, 100);
+  } catch (e) {}
+}
+function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+function toggleMusic() {
+  musicOn = !musicOn;
+  document.getElementById('music').textContent = musicOn ? '🎵' : '🔇';
+  if (musicOn) startMusic(); else stopMusic();
+}
+
 function whistle() { [0, 0.5].forEach(t => { tone(740, t, 0.4, 'sine', 0.14); tone(880, t, 0.4, 'sine', 0.1); }); }
 function speak(text) {
   try {
@@ -385,6 +422,7 @@ function arriveAt(k) {
 }
 
 function move(d) {
+  startMusic();
   if (done) return;
   const next = Math.max(0, Math.min(STEPS, pos + d));
   if (next === pos) { tone(220, 0, 0.15, 'triangle', 0.1); return; }
@@ -432,6 +470,7 @@ function reset() {
 document.getElementById('right').onclick = () => move(1);
 document.getElementById('left').onclick = () => move(-1);
 document.getElementById('again').onclick = reset;
+document.getElementById('music').onclick = toggleMusic;
 document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
