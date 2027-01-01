@@ -25,7 +25,9 @@
   .kennel { background: #fff; border: none; border-radius: 18px; padding: 4px 2px 6px; cursor: pointer; box-shadow: 0 4px 0 #f3d2a8; font-family: inherit; font-size: .95rem; font-weight: 700; color: #7c2d12; }
   .kennel svg { width: 100%; height: auto; display: block; }
   .kennel:active { transform: translateY(3px); box-shadow: none; }
-  #homeStage { position: sticky; top: 4px; z-index: 2; }
+  #homeStage, #makerStage { position: sticky; top: 4px; z-index: 2; }
+  .sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #e5d5c5; cursor: pointer; padding: 0; }
+  .sw.on { box-shadow: 0 0 0 4px #ea580c; }
   .stage { position: relative; width: min(96vw, 440px); border-radius: 22px; overflow: hidden; box-shadow: 0 8px 20px rgba(120,60,20,.2); }
   .stage > svg { display: block; width: 100%; height: auto; }
   #tail, .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag .35s ease-in-out infinite alternate; }
@@ -67,6 +69,15 @@
 <div class="screen on" id="shelter">
   <div class="helpers"><img src="../art/rumi.png" alt="Rumi"><div class="ask" style="max-width:200px">Rumi and Mira help at the dog shelter. Which puppy will you meet?</div><img src="../art/mira.png" alt="Mira"></div>
   <div id="kennels"></div>
+  <button class="big blue" id="toMaker" style="margin-top:12px">🎨 Make my own puppy</button>
+</div>
+
+<!-- 1b. make your own puppy -->
+<div class="screen" id="maker">
+  <div class="ask">Make your own puppy! 🎨</div>
+  <div class="stage" id="makerStage"><svg viewBox="0 0 300 240" id="makerSvg"></svg></div>
+  <div class="panel" id="makerPanel"></div>
+  <div><button class="big green" id="makerDone">💖 This is my puppy!</button><button class="big grey" id="back2">◀&#xFE0E; Shelter</button></div>
 </div>
 
 <!-- 2. meet a puppy -->
@@ -117,6 +128,7 @@
 </div>
 
 <script src="../dress-up/doll.js"></script>
+<script src="dog.js"></script>
 <script>
 // ---------- the owner: the person made in Dress Up ----------
 let look, hasPerson = false;
@@ -136,14 +148,6 @@ function owner(x, footY, h, cls = '') {
   return `<image class="owner ${cls}" href="${ownerURL}" x="${x}" y="${footY - h}" width="${w}" height="${h}"/>`;
 }
 
-const PUPS = [
-  { id: 'goldie', label: 'Golden', fur: '#e2a84b', dark: '#b97a2a', light: '#f6d8a4', ears: 'floppy' },
-  { id: 'spots', label: 'Spotty', fur: '#fafafa', dark: '#2a2a2a', light: '#ffffff', ears: 'floppy', spots: true },
-  { id: 'choco', label: 'Choco', fur: '#7a4a2a', dark: '#4f2e18', light: '#b88660', ears: 'floppy' },
-  { id: 'snowy', label: 'Fluffy', fur: '#f4f1ec', dark: '#d8d0c4', light: '#ffffff', ears: 'pointy', fluffy: true },
-  { id: 'patch', label: 'Patch', fur: '#efdcc0', dark: '#8a5a32', light: '#fff4e2', ears: 'pointy', patch: true },
-  { id: 'midnight', label: 'Midnight', fur: '#2e2a2a', dark: '#141212', light: '#5a5050', ears: 'floppy' },
-];
 const NAMES = ['Biscuit', 'Coco', 'Daisy', 'Max', 'Luna', 'Teddy', 'Peanut', 'Bella', 'Ellie', 'Sunny'];
 const DRESS = [
   ['hat', 'On the head', [['none', '🚫', 'None'], ['party', '🥳', 'Party hat'], ['crown', '👑', 'Crown'], ['beanie', '🧶', 'Winter hat'], ['bow', '🎀', 'Bow']]],
@@ -152,10 +156,12 @@ const DRESS = [
   ['eyes', 'Eyes', [['none', '🚫', 'None'], ['glasses', '🕶️', 'Sunglasses']]],
 ];
 
-let state = { pup: null, name: '', outfit: { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' } };
+let state = { pup: null, dog: null, name: '', outfit: { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' } };
 try { const s = JSON.parse(localStorage.getItem('puppyHome') || 'null'); if (s && s.pup) state = Object.assign(state, s); } catch (e) {}
 function save() { localStorage.setItem('puppyHome', JSON.stringify(state)); }
 const pupOf = id => PUPS.find(p => p.id === id) || PUPS[0];
+// the adopted dog is kept whole, so a made-up puppy comes back too
+if (state.pup && !(state.dog && state.dog.fur && state.dog.ear)) state.dog = { ...pupOf(state.pup) };
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
 
 // ---------- sounds ----------
@@ -180,69 +186,6 @@ function lullaby() {
   notes.forEach(([f, d]) => { tone(f, t, d * 0.6, 'sine', 0.12); tone(f / 2, t, d * 0.6, 'sine', 0.05); t += d * 0.48; });
 }
 
-// ---------- drawing the puppy ----------
-function dogSitting(p, o = {}, x = 150, y = 120, sc = 1) {
-  const f = p.fur, dk = p.dark, lt = p.light, line = `stroke="rgba(0,0,0,.18)" stroke-width="1.5"`;
-  let s = `<g transform="translate(${x} ${y}) scale(${sc})">`;
-  s += `<ellipse cx="0" cy="98" rx="52" ry="8" fill="rgba(0,0,0,.15)"/>`;
-  s += `<path class="tail" d="M36 62 Q66 52 62 16" stroke="${p.spots ? f : dk}" stroke-width="11" fill="none" stroke-linecap="round"/>`;
-  s += `<ellipse cx="0" cy="56" rx="44" ry="42" fill="${f}" ${line}/>`;
-  if (p.spots) s += [[-22, 40], [18, 30], [26, 64], [-10, 72], [-30, 62]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="5" fill="${dk}"/>`).join('');
-  if (p.fluffy) s += [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2; return `<circle cx="${Math.cos(a) * 42}" cy="${56 + Math.sin(a) * 40}" r="9" fill="${f}"/>`; }).join('');
-  s += `<ellipse cx="0" cy="62" rx="24" ry="26" fill="${lt}"/>`;
-  // clothes on the body
-  if (o.clothes === 'sweater') s += `<path d="M-42 44 Q0 26 42 44 L40 80 Q0 92 -40 80 Z" fill="#ef4444" ${line}/>${[50, 60, 70].map(yy => `<path d="M-38 ${yy} Q0 ${yy - 10} 38 ${yy}" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>`).join('')}`;
-  if (o.clothes === 'raincoat') s += `<path d="M-42 42 Q0 24 42 42 L42 84 Q0 96 -42 84 Z" fill="#facc15" ${line}/><path d="M0 34 L0 92" stroke="#ca8a04" stroke-width="2"/>${[50, 64, 78].map(yy => `<circle cx="5" cy="${yy}" r="2.5" fill="#ca8a04"/>`).join('')}`;
-  // front legs and paws
-  s += `<rect x="-26" y="66" width="16" height="30" rx="8" fill="${f}" ${line}/><rect x="10" y="66" width="16" height="30" rx="8" fill="${f}" ${line}/>`;
-  s += `<ellipse cx="-18" cy="96" rx="11" ry="6" fill="${lt}" ${line}/><ellipse cx="18" cy="96" rx="11" ry="6" fill="${lt}" ${line}/>`;
-  if (o.clothes === 'tutu') s += `<path d="M-50 74 Q0 60 50 74 L58 90 Q0 104 -58 90 Z" fill="#f9a8d4" opacity=".85"/><path d="M-44 76 Q0 64 44 76 L50 86 Q0 98 -50 86 Z" fill="#fbcfe8" opacity=".9"/>`;
-  // ears behind the head
-  if (p.ears === 'pointy') s += `<path d="M-34 -30 L-26 -66 L-6 -38 Z M34 -30 L26 -66 L6 -38 Z" fill="${p.patch ? dk : f}" ${line}/><path d="M-28 -36 L-25 -56 L-14 -40 Z M28 -36 L25 -56 L14 -40 Z" fill="#f5b5c0"/>`;
-  // head
-  s += `<circle cx="0" cy="-16" r="38" fill="${f}" ${line}/>`;
-  if (p.fluffy) s += [...Array(9)].map((_, i) => { const a = Math.PI + i / 8 * Math.PI; return `<circle cx="${Math.cos(a) * 34}" cy="${-16 + Math.sin(a) * 34}" r="8" fill="${f}"/>`; }).join('');
-  if (p.patch) s += `<ellipse cx="-14" cy="-22" rx="14" ry="12" fill="${dk}"/>`;
-  if (p.spots) s += `<circle cx="18" cy="-34" r="4" fill="${dk}"/><circle cx="-24" cy="-6" r="3" fill="${dk}"/>`;
-  if (p.ears === 'floppy') s += `<path d="M-30 -42 Q-52 -36 -48 -2 Q-44 10 -34 2 Q-30 -20 -22 -38 Z M30 -42 Q52 -36 48 -2 Q44 10 34 2 Q30 -20 22 -38 Z" fill="${dk}" ${line}/>`;
-  s += `<ellipse cx="0" cy="0" rx="20" ry="15" fill="${lt}"/>`;
-  if (o.sleepy) s += `<path d="M-20 -22 Q-14 -17 -8 -22 M8 -22 Q14 -17 20 -22" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-  else s += `<circle cx="-14" cy="-22" r="5.5" fill="#222"/><circle cx="14" cy="-22" r="5.5" fill="#222"/><circle cx="-12" cy="-24" r="2" fill="#fff"/><circle cx="16" cy="-24" r="2" fill="#fff"/>`;
-  s += `<ellipse cx="0" cy="-8" rx="7" ry="5" fill="#1a1a1a"/><circle cx="-2" cy="-10" r="1.6" fill="#fff" opacity=".8"/>`;
-  s += `<path d="M0 -3 L0 4 M-9 4 Q0 12 9 4" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  if (!o.sleepy) s += `<path d="M-4 7 Q0 18 4 7 Z" fill="#f472b6"/>`;
-  s += `<circle cx="-24" cy="-4" r="5" fill="#ff9fbf" opacity=".45"/><circle cx="24" cy="-4" r="5" fill="#ff9fbf" opacity=".45"/>`;
-  // neck things
-  if (o.neck === 'red' || o.neck === 'pink') s += `<path d="M-30 18 Q0 30 30 18 L30 25 Q0 37 -30 25 Z" fill="${o.neck === 'red' ? '#dc2626' : '#ec4899'}"/><circle cx="0" cy="36" r="5" fill="#f2c230" stroke="#b8860b"/>`;
-  if (o.neck === 'bandana') s += `<path d="M-30 18 Q0 28 30 18 L0 50 Z" fill="#3b82f6"/>${[[-12, 26], [6, 30], [0, 40], [14, 24]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.8" fill="#fff"/>`).join('')}`;
-  if (o.neck === 'bowtie') s += `<path d="M0 26 L-14 18 L-14 34 Z M0 26 L14 18 L14 34 Z" fill="#111"/><circle cx="0" cy="26" r="3.5" fill="#333"/>`;
-  if (o.eyes === 'glasses' && !o.sleepy) s += `<rect x="-25" y="-30" width="20" height="14" rx="6" fill="rgba(20,20,30,.9)"/><rect x="5" y="-30" width="20" height="14" rx="6" fill="rgba(20,20,30,.9)"/><path d="M-5 -25 L5 -25" stroke="#111" stroke-width="2.5"/>`;
-  // hats
-  if (o.hat === 'party') s += `<path d="M-14 -50 L0 -94 L14 -50 Z" fill="#8b5cf6"/><path d="M-10 -62 L10 -62 M-6 -74 L6 -74" stroke="#fde047" stroke-width="3"/><circle cx="0" cy="-95" r="6" fill="#fde047"/>`;
-  if (o.hat === 'crown') s += `<path d="M-20 -48 L-22 -68 L-10 -58 L0 -74 L10 -58 L22 -68 L20 -48 Z" fill="#f2c230" stroke="#a87a00" stroke-width="1.5"/><circle cx="0" cy="-58" r="3" fill="#ec4899"/>`;
-  if (o.hat === 'beanie') s += `<path d="M-34 -36 Q-34 -72 0 -72 Q34 -72 34 -36 Z" fill="#0ea5e9"/><rect x="-36" y="-42" width="72" height="9" rx="4" fill="#0369a1"/><circle cx="0" cy="-76" r="7" fill="#fff"/>`;
-  if (o.hat === 'bow') s += `<path d="M22 -48 L8 -58 L10 -38 Z M22 -48 L36 -58 L34 -38 Z" fill="#ec4899" stroke="#be185d"/><circle cx="22" cy="-48" r="4" fill="#be185d"/>`;
-  s += `</g>`;
-  return s;
-}
-
-function dogSleeping(p, x, y) {
-  const f = p.fur, dk = p.dark, lt = p.light, line = `stroke="rgba(0,0,0,.18)" stroke-width="1.5"`;
-  let s = `<g transform="translate(${x} ${y})">`;
-  s += `<path d="M44 10 Q74 18 60 -6" stroke="${p.spots ? f : dk}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
-  s += `<ellipse cx="10" cy="4" rx="56" ry="26" fill="${f}" ${line}/>`;
-  if (p.spots) s += [[0, -6], [30, 4], [16, 14], [44, -4]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="5" fill="${dk}"/>`).join('');
-  s += `<ellipse cx="-34" cy="18" rx="18" ry="8" fill="${lt}" ${line}/>`;
-  if (p.ears === 'pointy') s += `<path d="M-64 -20 L-60 -48 L-44 -28 Z M-30 -22 L-28 -50 L-14 -30 Z" fill="${p.patch ? dk : f}" ${line}/>`;
-  s += `<circle cx="-42" cy="-6" r="28" fill="${f}" ${line}/>`;
-  if (p.patch) s += `<ellipse cx="-52" cy="-10" rx="11" ry="9" fill="${dk}"/>`;
-  if (p.ears === 'floppy') s += `<path d="M-60 -26 Q-78 -20 -72 6 Q-64 12 -58 2 Z" fill="${dk}" ${line}/>`;
-  s += `<ellipse cx="-50" cy="6" rx="15" ry="11" fill="${lt}"/><ellipse cx="-60" cy="2" rx="5" ry="4" fill="#1a1a1a"/>`;
-  s += `<path d="M-54 -12 Q-49 -8 -44 -12 M-36 -12 Q-31 -8 -26 -12" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-  s += `</g>`;
-  return s;
-}
-
 // ---------- shelter ----------
 function buildKennels() {
   const box = document.getElementById('kennels');
@@ -264,6 +207,38 @@ function meet(p) {
   show('meet');
 }
 
+// ---------- make your own puppy ----------
+let made = { ...PUPS.find(p => p.id === 'shaggy'), id: '', label: '' };
+const MAKER = [
+  ['fur', 'Fur colour', 'swatch'],
+  ['ear', 'Ears and patches colour', 'swatch'],
+  ['earShape', 'Ears', [['floppy', '🐶', 'Floppy'], ['pointy', '🦊', 'Pointy'], ['long', '💁‍♀️', 'Long and silky']]],
+  ['fluff', 'Fur', [[0, '🐕', 'Smooth'], [1, '🐩', 'Fluffy'], [2, '☁️', 'Super fluffy']]],
+  ['mark', 'Patches', [['none', '⚪', 'None'], ['spots', '🐾', 'Spots'], ['patch', '👁️', 'Eye patch'], ['saddle', '🟤', 'Big patches']]],
+  ['beard', 'Face', [[false, '🙂', 'Plain'], [true, '🧔', 'Beard']]],
+];
+function drawMaker() {
+  document.getElementById('makerSvg').innerHTML = `<rect width="300" height="240" fill="#fde7c7"/><rect y="190" width="300" height="50" fill="#e8c497"/>${dogSitting(made, {}, 150, 104, 1)}`;
+}
+function buildMaker() {
+  const box = document.getElementById('makerPanel');
+  box.innerHTML = '';
+  MAKER.forEach(([field, label, opts]) => {
+    box.insertAdjacentHTML('beforeend', `<div class="lbl">${label}</div>`);
+    const row = document.createElement('div'); row.className = 'row';
+    const list = opts === 'swatch' ? Object.entries(FURS).map(([k, c]) => [c, '', k]) : opts;
+    list.forEach(([k, em, name]) => {
+      const b = document.createElement('button');
+      if (opts === 'swatch') { b.className = 'sw' + (made[field] === k ? ' on' : ''); b.style.background = k; b.title = name; b.setAttribute('aria-label', name); }
+      else { b.className = 'opt' + (made[field] === k ? ' on' : ''); b.innerHTML = `<span class="em">${em}</span>${name}`; }
+      b.onclick = () => { made[field] = k; pop(); drawMaker(); buildMaker(); };
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+function openMaker() { drawMaker(); buildMaker(); show('maker'); }
+
 // ---------- naming ----------
 function buildNames() {
   const box = document.getElementById('names');
@@ -278,7 +253,7 @@ function buildNames() {
 function named(n) {
   n = n.trim().slice(0, 14);
   if (!n) return;
-  state.pup = meeting.id; state.name = n;
+  state.pup = meeting.id || 'custom'; state.dog = { ...meeting }; state.name = n;
   state.outfit = { hat: 'none', neck: 'red', clothes: 'none', eyes: 'none' };
   save(); yay();
   document.getElementById('certName').textContent = n;
@@ -299,7 +274,7 @@ function room(night) {
 function bedShape() { return `<ellipse cx="160" cy="202" rx="92" ry="26" fill="#8b5cf6"/><ellipse cx="160" cy="196" rx="76" ry="18" fill="#c4b5fd"/>`; }
 
 function drawHome() {
-  const p = pupOf(state.pup);
+  const p = state.dog || pupOf(state.pup);
   const svg = document.getElementById('homeSvg');
   if (mode === 'bed') {
     const night = bedStep >= 3;
@@ -394,6 +369,9 @@ function hearts() {
 
 document.getElementById('adopt').onclick = () => { pop(); show('naming'); };
 document.getElementById('back1').onclick = () => show('shelter');
+document.getElementById('toMaker').onclick = () => { pop(); openMaker(); };
+document.getElementById('back2').onclick = () => show('shelter');
+document.getElementById('makerDone').onclick = () => { meeting = { ...made }; bark(); show('naming'); };
 document.getElementById('useOwn').onclick = () => named(document.getElementById('ownName').value);
 document.getElementById('goHome').onclick = goHome;
 document.getElementById('toDress').onclick = () => {
